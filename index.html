@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Manglish Live</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0d1b16;--panel:#13261f;--line:#24423a;--ink:#f2f5ef;--dim:#9fb5aa;--accent:#f6b93b;--you:#7fd1ff;--err:#ff7a6b;--live:#4ade80;--size:26px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;flex:1;letter-spacing:.2px}
+header h1 span{color:var(--accent)}
+.icon{background:none;border:1px solid var(--line);color:var(--ink);border-radius:10px;min-width:44px;height:40px;font-size:15px;padding:0 10px}
+#status{font-size:13px;color:var(--dim);padding:6px 14px;min-height:28px;display:flex;align-items:center;gap:8px}
+#status.err{color:var(--err)}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+#dot.wait{background:var(--dim)}
+#dot.live{background:var(--live);box-shadow:0 0 0 4px rgba(74,222,128,.2)}
+#feed{flex:1;overflow-y:auto;padding:8px 14px 24px;-webkit-overflow-scrolling:touch}
+.empty{color:var(--dim);text-align:center;margin-top:18vh;padding:0 20px}
+.empty b{color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.card.you{border-color:#2c4f66}
+.ml{font-size:var(--size);line-height:1.25;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.card.you .ml{color:var(--you)}
+.script{font-size:calc(var(--size)*.6);color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
+.en{font-size:calc(var(--size)*.8);margin-top:8px;color:var(--ink);overflow-wrap:anywhere}
+.tag{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.pending{opacity:.55}
+footer{display:flex;gap:10px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+#go{flex:1;height:58px;border-radius:16px;border:0;font-size:19px;font-weight:700;background:var(--accent);color:#1d1400}
+#go.on{background:var(--err);color:#fff}
+#meter{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;font-size:13px;line-height:1.3;white-space:nowrap}
+#meter b{color:var(--ink);font-size:15px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(92vw,440px);max-height:90vh;overflow-y:auto;padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 12px;font-size:18px}
+label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],select{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+.row input{width:22px;height:22px;flex:none}
+.row label{margin:0;color:var(--ink)}
+.note{font-size:13px;color:var(--dim);margin-top:8px}
+.note a{color:var(--you)}
+.usage{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px;font-size:14px}
+.usage b{font-size:17px}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.btns button{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+.btns .pri{background:var(--accent);color:#1d1400;border:0;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Manglish <span>Live</span></h1>
+  <button class="icon" id="smaller" aria-label="Smaller text">A−</button>
+  <button class="icon" id="bigger" aria-label="Bigger text">A+</button>
+  <button class="icon" id="copy">Copy</button>
+  <button class="icon" id="clear">Clear</button>
+  <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
+</header>
+<div id="status"><span id="dot"></span><span id="stext">Ready</span></div>
+<main id="feed">
+  <div class="empty" id="empty">Tap <b>Start</b> and let someone speak Malayalam.<br><br>You'll see how the words sound in <b>Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.</div>
+</main>
+<footer>
+  <button id="go">Start listening</button>
+  <div id="meter"><b id="mSession">$0.00</b><br><span id="mMonth">month $0.00</span></div>
+</footer>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <label for="key">Soniox API key</label>
+  <input type="password" id="key" autocomplete="off" placeholder="Paste your key">
+  <div class="note">Get a key from the <a href="https://console.soniox.com" target="_blank" rel="noopener">Soniox console</a>. It's saved only on this phone.</div>
+
+  <label for="mode">Mode</label>
+  <select id="mode">
+    <option value="one_way">Listen: Malayalam → English</option>
+    <option value="two_way">Conversation: also show what I say (English) in Manglish</option>
+  </select>
+
+  <div class="row"><input type="checkbox" id="vad"><label for="vad">Auto-pause when quiet (saves money)</label></div>
+  <label for="sens">Voice detection</label>
+  <select id="sens">
+    <option value="high">Sensitive: quiet rooms, soft voices</option>
+    <option value="normal">Normal</option>
+    <option value="low">Less sensitive: busy streets, buses</option>
+  </select>
+  <label for="hang">Pause after this many quiet seconds</label>
+  <input type="number" id="hang" min="2" max="30" step="1">
+
+  <div class="row"><input type="checkbox" id="showScript"><label for="showScript">Also show Malayalam script</label></div>
+
+  <div class="usage">
+    <div>This month (estimate): <b id="uMonth">$0.00</b> of <span id="uBudget">$50</span></div>
+    <div class="bar"><i id="uBar"></i></div>
+    <div class="note" id="uTime"></div>
+  </div>
+  <label for="budget">Monthly budget (US$)</label>
+  <input type="number" id="budget" min="1" step="1">
+  <label for="rate">Price per connected hour (US$)</label>
+  <input type="number" id="rate" min="0" step="0.01">
+  <div class="note">Estimate only, counted on this phone. Your real bill is in the Soniox console.</div>
+
+  <label for="model">Model</label>
+  <input type="text" id="model" autocomplete="off">
+  <div class="btns"><button id="resetUse">Reset month count</button><button id="cancelSet">Close</button><button class="pri" id="saveSet">Save</button></div>
+</dialog>
+
+<script>
+{
+/* ---------- Malayalam → Manglish ---------- */
+const V={'അ':'a','ആ':'aa','ഇ':'i','ഈ':'ee','ഉ':'u','ഊ':'oo','ഋ':'ru','എ':'e','ഏ':'e','ഐ':'ai','ഒ':'o','ഓ':'o','ഔ':'au'};
+const C={'ക':'k','ഖ':'kh','ഗ':'g','ഘ':'gh','ങ':'ng','ച':'ch','ഛ':'chh','ജ':'j','ഝ':'jh','ഞ':'nj','ട':'t','ഠ':'t','ഡ':'d','ഢ':'dh','ണ':'n','ത':'th','ഥ':'th','ദ':'d','ധ':'dh','ന':'n','പ':'p','ഫ':'ph','ബ':'b','ഭ':'bh','മ':'m','യ':'y','ര':'r','റ':'r','ല':'l','ള':'l','ഴ':'zh','വ':'v','ശ':'sh','ഷ':'sh','സ':'s','ഹ':'h'};
+const SIGN={'ാ':'aa','ി':'i','ീ':'ee','ു':'u','ൂ':'oo','ൃ':'ru','െ':'e','േ':'e','ൈ':'ai','ൊ':'o','ോ':'o','ൌ':'au','ൗ':'au'};
+const CHILLU={'ൺ':'n','ൻ':'n','ർ':'r','ൽ':'l','ൾ':'l','ൿ':'k'};
+const VIR='്';
+const CL={'ന്റ':'nt','റ്റ':'tt','ങ്ങ':'ng','ഞ്ഞ':'nj','ത്ത':'tth','ച്ച':'cch','ശ്ശ':'ssh','ങ്ക':'nk','ഞ്ച':'nch','ണ്ട':'nd','ട്ട':'tt','മ്പ':'mb','ന്ത':'nth','ക്ഷ':'ksh'};
+const OLDCH={'ണ':'ൺ','ന':'ൻ','ര':'ർ','ല':'ൽ','ള':'ൾ','ക':'ൿ'};
+const isMal=c=>c!==undefined&&c>='ഀ'&&c<='ൿ';
+const hasMal=s=>/[ഀ-ൿ]/.test(s);
+function toManglish(s){
+  s=s.normalize('NFC').replace(/([ണനരലളക])്‍/g,(m,c)=>OLDCH[c]).replace(/[‌‍]/g,'');
+  let out='',i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(V[ch]){out+=V[ch];i++;continue}
+    if(CHILLU[ch]){out+=CHILLU[ch];i++;continue}
+    if(C[ch]!==undefined){
+      let cons=C[ch],len=1;
+      const tri=s.substr(i,3);
+      if(CL[tri]){cons=CL[tri];len=3}
+      else if(ch==='ട'&&isMal(s[i-1]))cons='d'; // ട between letters sounds like "d" (evide), but "t" at word start
+      i+=len;
+      const nx=s[i];
+      if(nx===VIR){i++;out+=cons+(isMal(s[i])?'':'u')}
+      else if(SIGN[nx]!==undefined){out+=cons+SIGN[nx];i++}
+      else out+=cons+'a';
+      continue;
+    }
+    if(ch==='ം'){out+='m';i++;continue}
+    if(ch==='ഃ'){out+='h';i++;continue}
+    out+=ch;i++;
+  }
+  return out;
+}
+window.toManglish=toManglish;
+
+/* ---------- settings & usage ---------- */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('ml_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ml_'+k,String(v))}catch(e){}}};
+const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store.get('script','0')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
+  vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18')};
+const applySize=()=>document.documentElement.style.setProperty('--size',cfg.size+'px');
+applySize();
+
+const monthKey=()=>{const d=new Date();return 'use_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const monthSec=()=>+store.get(monthKey(),'0');
+const addUsage=sec=>store.set(monthKey(),(monthSec()+sec).toFixed(1));
+const money=sec=>'$'+(sec/3600*cfg.rate).toFixed(2);
+const hm=sec=>{const m=Math.round(sec/60);return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'};
+
+function showUsage(){
+  const s=monthSec()+openSec();
+  $('uMonth').textContent=money(s);$('uBudget').textContent='$'+cfg.budget;
+  $('uBar').style.width=Math.min(100,(s/3600*cfg.rate)/cfg.budget*100)+'%';
+  $('uTime').textContent='Connected to Soniox for '+hm(s)+' this month.';
+}
+function openSettings(){
+  $('key').value=cfg.key;$('mode').value=cfg.mode;$('showScript').checked=cfg.script;$('model').value=cfg.model;
+  $('vad').checked=cfg.vad;$('sens').value=cfg.sens;$('hang').value=cfg.hang;$('budget').value=cfg.budget;$('rate').value=cfg.rate;
+  showUsage();$('settings').showModal();
+}
+$('settingsBtn').onclick=openSettings;
+$('cancelSet').onclick=()=>$('settings').close();
+$('resetUse').onclick=()=>{store.set(monthKey(),'0');showUsage();updateMeter()};
+$('saveSet').onclick=()=>{
+  cfg.key=$('key').value.trim();cfg.mode=$('mode').value;cfg.script=$('showScript').checked;cfg.model=$('model').value.trim()||'stt-rt-v6';
+  cfg.vad=$('vad').checked;cfg.sens=$('sens').value;cfg.hang=Math.max(2,Math.min(30,+$('hang').value||6));
+  cfg.budget=Math.max(1,+$('budget').value||50);cfg.rate=Math.max(0,+$('rate').value||0.18);
+  for(const k of ['key','mode','model','sens','hang','budget','rate'])store.set(k,cfg[k]);
+  store.set('script',cfg.script?'1':'0');store.set('vad',cfg.vad?'1':'0');
+  $('settings').close();render(true);updateMeter();
+};
+$('bigger').onclick=()=>{cfg.size=Math.min(48,cfg.size+2);store.set('size',cfg.size);applySize()};
+$('smaller').onclick=()=>{cfg.size=Math.max(16,cfg.size-2);store.set('size',cfg.size);applySize()};
+
+/* ---------- transcript state & rendering ---------- */
+let finals=[];
+const feed=$('feed'),cards=[];
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(t,err,dot){$('stext').textContent=t;$('status').className=err?'err':'';if(dot!==undefined)$('dot').className=dot}
+
+function pairs(){
+  const part=[];for(const s of streams)for(const t of s.partial)part.push({...t,_p:1});
+  const all=finals.concat(part);
+  const runs=[];let cur=null;
+  for(const t of all){
+    if(t.text==='<end>'||t.text==='<fin>'){cur=null;continue}
+    const kind=t.translation_status==='translation'?'tr':'or';
+    if(!cur||cur.kind!==kind){cur={kind,text:'',p:false};runs.push(cur)}
+    cur.text+=t.text;if(t._p)cur.p=true;
+  }
+  const out=[];
+  for(let i=0;i<runs.length;i++){
+    const r=runs[i];
+    if(r.kind==='or'){const n=runs[i+1];const tr=n&&n.kind==='tr'?n:null;if(tr)i++;out.push({o:r.text.trim(),t:tr?tr.text.trim():'',p:r.p||(tr&&tr.p)})}
+    else out.push({o:'',t:r.text.trim(),p:r.p});
+  }
+  return out.filter(x=>x.o||x.t);
+}
+function cardHTML(x){
+  // Whichever side is Malayalam is shown as Manglish (big); the other side is English.
+  const oMal=hasMal(x.o),tMal=hasMal(x.t);
+  let mal,en,you=false;
+  if(oMal||!tMal){mal=x.o;en=x.t}else{mal=x.t;en=x.o;you=true}
+  const man=hasMal(mal)?toManglish(mal):mal;
+  let h=you?'<div class="tag">You said · say it like this</div>':'';
+  h+='<div class="ml">'+esc(man||'…')+'</div>';
+  if(cfg.script&&hasMal(mal))h+='<div class="script">'+esc(mal)+'</div>';
+  if(en)h+='<div class="en">'+esc(en)+'</div>';
+  return {h,you};
+}
+function render(force){
+  const ps=pairs();
+  $('empty').style.display=ps.length?'none':'';
+  const nearBottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<120;
+  for(let i=0;i<ps.length;i++){
+    const key=ps[i].o+'|'+ps[i].t+'|'+ps[i].p;
+    let c=cards[i];
+    if(!c){const el=document.createElement('div');el.className='card';feed.appendChild(el);c=cards[i]={el,key:''}}
+    if(force||c.key!==key){const r=cardHTML(ps[i]);c.el.innerHTML=r.h;c.el.className='card'+(r.you?' you':'')+(ps[i].p?' pending':'');c.key=key}
+  }
+  while(cards.length>ps.length)cards.pop().el.remove();
+  if(nearBottom)feed.scrollTop=feed.scrollHeight;
+}
+$('clear').onclick=()=>{finals=[];for(const s of streams)s.partial=[];render(true)};
+$('copy').onclick=async()=>{
+  const txt=pairs().map(x=>{const m=hasMal(x.o)?x.o:x.t,e=hasMal(x.o)?x.t:x.o;return toManglish(m)+(cfg.script&&hasMal(m)?'\n'+m:'')+(e?'\n'+e:'')}).join('\n\n');
+  try{await navigator.clipboard.writeText(txt);setStatus('Copied')}catch(e){setStatus('Copy not allowed here',true)}
+};
+
+/* ---------- audio, voice detection & Soniox streams ---------- */
+// Soniox bills for the whole time a connection is open, so we only open one while someone is talking.
+const URL_WS='wss://stt-rt.soniox.com/transcribe-websocket';
+const SENS={high:{k:1.8,min:0.003},normal:{k:2.6,min:0.006},low:{k:3.6,min:0.012}};
+const PREROLL=16000; // 1 second of 16 kHz audio kept so the first word isn't cut off
+let ctx=null,mic=null,node=null,src=null,running=false,wake=null,tick=null;
+let streams=[],live=null,sid=0,pre=[],preLen=0,floor=0.01,speechRun=0,lastSpeech=0,sessionSec=0,fails=0;
+let legacy=store.get('legacy','0')==='1';
+
+function downsample(f32,rate){
+  if(rate===16000)return f32;
+  const ratio=rate/16000,n=Math.floor(f32.length/ratio),o=new Float32Array(n);
+  for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(f32.length,Math.floor((i+1)*ratio));let s=0;for(let j=a;j<b;j++)s+=f32[j];o[i]=s/Math.max(1,b-a)}
+  return o;
+}
+function toPCM(f32){const b=new Int16Array(f32.length);for(let i=0;i<f32.length;i++){const s=Math.max(-1,Math.min(1,f32[i]));b[i]=s<0?s*0x8000:s*0x7fff}return b.buffer}
+function isSpeech(f){
+  let sum=0;for(let i=0;i<f.length;i++)sum+=f[i]*f[i];
+  const rms=Math.sqrt(sum/f.length),p=SENS[cfg.sens]||SENS.normal;
+  const sp=rms>Math.max(floor*p.k,p.min);
+  if(rms<floor)floor=floor*0.8+rms*0.2;          // background level drops fast
+  else floor=sp?floor*0.995+rms*0.005:floor*0.98+rms*0.02; // rises slowly, so a constant fan/traffic hum stops counting as speech
+  speechRun=sp?speechRun+1:0;
+  return sp;
+}
+function config(withKey){
+  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['ml','en'],enable_language_identification:true,enable_endpoint_detection:true,
+    translation:cfg.mode==='two_way'?{type:'two_way',language_a:'ml',language_b:'en'}:{type:'one_way',target_language:'en'}};
+  if(withKey)c.api_key=cfg.key;
+  return c;
+}
+function connect(useLegacy){
+  return new Promise((res,rej)=>{
+    let s;
+    try{s=useLegacy?new WebSocket(URL_WS):new WebSocket(URL_WS,['soniox-api-key',cfg.key])}catch(e){return rej(e)}
+    s.binaryType='arraybuffer';
+    s.onopen=()=>{s.send(JSON.stringify(config(useLegacy)));res(s)};
+    s.onerror=()=>rej(new Error('connect failed'));
+  });
+}
+async function connectAny(){
+  try{return await connect(legacy)}catch(e){
+    const s=await connect(!legacy);legacy=!legacy;store.set('legacy',legacy?'1':'0');return s;
+  }
+}
+const openSec=()=>streams.reduce((a,s)=>a+(s.t0&&!s.billed?(Date.now()-s.t0)/1000:0),0);
+function bill(st){if(st.t0&&!st.billed){const sec=(Date.now()-st.t0)/1000;st.billed=true;sessionSec+=sec;addUsage(sec)}}
+function updateMeter(){
+  $('mSession').textContent=money(sessionSec+openSec());
+  $('mMonth').textContent='month '+money(monthSec()+openSec());
+}
+function sendAudio(st,buf){if(st.ws&&st.ws.readyState===1&&!st.sentEnd)st.ws.send(buf);else st.q.push(buf)}
+
+function openStream(){
+  const st={id:++sid,ws:null,q:pre.slice(),partial:[],t0:0,billed:false,ending:false,sentEnd:false,done:false};
+  pre=[];preLen=0;streams.push(st);live=st;
+  setStatus('Live: translating',false,'dot live');
+  connectAny().then(ws=>{
+    st.ws=ws;st.t0=Date.now();fails=0;
+    ws.onmessage=ev=>{
+      let m;try{m=JSON.parse(ev.data)}catch(e){return}
+      if(m.error_code||m.error_message){setStatus('Soniox: '+(m.error_message||m.error_code),true,'dot');return}
+      if(m.tokens){st.partial=[];for(const t of m.tokens){if(t.is_final)finals.push(t);else st.partial.push(t)}render()}
+      if(m.finished){st.done=true;st.partial=[];finals.push({text:'<end>'});render();try{ws.close()}catch(e){}}
+    };
+    ws.onclose=ev=>{
+      bill(st);
+      if(!st.done){st.partial=[];finals.push({text:'<end>'});render()}
+      streams=streams.filter(s=>s!==st);
+      if(live===st){live=null;if(running&&ev.code!==1000)setStatus('Connection dropped ('+ev.code+(ev.reason?': '+ev.reason:'')+'). Will reconnect when someone speaks.',true,'dot wait')}
+      updateMeter();
+    };
+    for(const b of st.q)ws.send(b);st.q=[];
+    if(st.ending)endStream(st);
+  }).catch(()=>{
+    streams=streams.filter(s=>s!==st);if(live===st)live=null;fails++;
+    setStatus('Could not reach Soniox. Check internet and API key.',true,'dot');
+    if(fails>=3&&running)stop();
+  });
+}
+function endStream(st){
+  if(live===st)live=null;
+  st.ending=true;
+  if(!st.ws||st.sentEnd)return;          // still connecting: ends as soon as it opens
+  if(st.ws.readyState===1){st.sentEnd=true;st.ws.send('')}   // empty text frame = end of audio, Soniox sends final results
+  setTimeout(()=>{try{st.ws.close()}catch(e){}},5000);
+  if(running)setStatus(cfg.vad?'Paused: waiting for speech (not charging)':'Listening…',false,cfg.vad?'dot wait':'dot live');
+}
+
+async function start(){
+  if(!cfg.key){openSettings();setStatus('Add your Soniox API key first',true);return}
+  running=true;$('go').textContent='Stop';$('go').classList.add('on');setStatus('Starting microphone…',false,'dot');
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){setStatus('Microphone blocked. Allow mic access for this site.',true);return stop()}
+  ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+  src=ctx.createMediaStreamSource(mic);
+  node=ctx.createScriptProcessor(4096,1,1);
+  node.onaudioprocess=e=>{
+    if(!running)return;
+    const f=e.inputBuffer.getChannelData(0),buf=toPCM(downsample(f,ctx.sampleRate)),now=Date.now();
+    const sp=isSpeech(f);if(sp)lastSpeech=now;
+    if(!cfg.vad){if(!live)openStream();sendAudio(live,buf);return}
+    if(live){sendAudio(live,buf);if(now-lastSpeech>cfg.hang*1000)endStream(live);return}
+    pre.push(buf);preLen+=buf.byteLength/2;
+    while(pre.length>1&&preLen-pre[0].byteLength/2>PREROLL){preLen-=pre[0].byteLength/2;pre.shift()}
+    if(speechRun>=2)openStream();
+  };
+  const mute=ctx.createGain();mute.gain.value=0;
+  src.connect(node);node.connect(mute);mute.connect(ctx.destination);
+  try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  tick=setInterval(updateMeter,1000);
+  setStatus(cfg.vad?'Waiting for speech (not charging)':'Connecting…',false,'dot wait');
+}
+function stop(){
+  running=false;$('go').textContent='Start listening';$('go').classList.remove('on');
+  if(live)endStream(live);
+  try{node&&node.disconnect();src&&src.disconnect()}catch(e){}
+  try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{ctx&&ctx.close()}catch(e){}
+  node=src=mic=ctx=null;pre=[];preLen=0;clearInterval(tick);
+  try{wake&&wake.release()}catch(e){}wake=null;
+  setStatus('Stopped',false,'dot');setTimeout(updateMeter,5500);updateMeter();
+}
+$('go').onclick=()=>running?stop():start();
+document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'&&(!wake||wake.released)){try{wake=await navigator.wakeLock.request('screen')}catch(e){}}});
+window.addEventListener('pagehide',()=>{for(const s of streams)bill(s)});
+updateMeter();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!cfg.key)setStatus('Tap ⚙ to add your Soniox API key');
+}
+</script>
+</body>
+</html>
