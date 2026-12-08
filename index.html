@@ -1044,7 +1044,9 @@ async function speakNatural(text,voice,msg){
   const show=msg||wmsg;
   try{
     show('Loading voice…');
-    const b=await sonioxSpeech(text.replace(/…/g,''),{language:cfg.lang,voice,speed:.9});
+    let t=text.replace(/…/g,'').trim();
+    if(!/[.?!।]$/.test(t))t+='.';   // a full stop gives single words a clean, natural ending
+    const b=await sonioxSpeech(t,{language:cfg.lang,voice,speed:1});
     show('');try{player.pause()}catch(e){}await playBlob(b,-1);return true;
   }catch(e){show('Natural voice failed ('+e.message+'). Check the voice name in ⚙ and your Soniox key.',true);return false}
 }

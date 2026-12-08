@@ -1,5 +1,5 @@
 // Keeps the app shell available offline. Always tries the network first so updates show up straight away.
-const CACHE = 'manglish-live-v9';
+const CACHE = 'manglish-live-v10';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
