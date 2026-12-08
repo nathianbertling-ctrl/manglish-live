@@ -821,15 +821,32 @@ window.fromManglish=fromManglish;window.syllables=syllables;window.toLangScript=
 
 /* ---------- Words: online lookups (free services) ---------- */
 function decodeHTML(t){const ta=document.createElement('textarea');ta.innerHTML=t;return ta.value}
-async function mt(text,from,to){
+// MyMemory returns several candidate translations; the top one is sometimes junk scraped from the web.
+// Score them: quality rating, how often they've been used, and whether they come from a trusted source.
+function pickTranslations(j,to){
+  const ok=t=>t&&!/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)&&(to==='en'?!hasIndic(t):hasIndic(t));
+  const score=m=>(+m.quality||0)+Math.min(10,+m['usage-count']||0)*2+(/wikipedia|matecat|mt!|google|microsoft|deepl/i.test(m['created-by']||'')?15:0)-(/public web/i.test(m['created-by']||'')?10:0);
+  const ms=(j.matches||[]).filter(m=>+m.match>=0.95).map(m=>({t:decodeHTML(m.translation||'').trim(),s:score(m),web:/public web/i.test(m['created-by']||'')})).filter(m=>ok(m.t)).sort((a,b)=>b.s-a.s);
+  const seen=new Set(),list=[];
+  for(const m of ms){const k=m.t.toLowerCase().replace(/[.!?]+$/,'');if(seen.has(k))continue;
+    if(list.length&&(m.web||m.s<ms[0].s-10))continue; // only show close, trustworthy runners-up
+    seen.add(k);list.push(m.t)}
+  const top=decodeHTML((j.responseData&&j.responseData.translatedText)||'').trim();
+  if(!list.length&&ok(top))list.push(top);
+  return list;
+}
+async function mtAll(text,from,to){
   const u='https://api.mymemory.translated.net/get?q='+encodeURIComponent(text)+'&langpair='+from+'|'+to+(cfg.email?'&de='+encodeURIComponent(cfg.email):'');
   let r;try{r=await fetch(u)}catch(e){throw new Error('No internet connection, or the translation service is unreachable.')}
   if(!r.ok)throw new Error('Translation service error ('+r.status+'). Try again shortly.');
-  const j=await r.json();const t=decodeHTML((j.responseData&&j.responseData.translatedText)||'').trim();
-  if(/MYMEMORY WARNING/i.test(t))throw new Error('Free translation limit reached for today. Add your email in ⚙ to raise it, or try tomorrow.');
-  if(!t||+j.responseStatus>=400)throw new Error('Could not translate that. Try a shorter word or phrase.');
-  return t;
+  const j=await r.json();
+  const raw=((j.responseData&&j.responseData.translatedText)||'')+'';
+  if(/MYMEMORY WARNING/i.test(raw))throw new Error('Free translation limit reached for today. Add your email in ⚙ to raise it, or try tomorrow.');
+  const list=pickTranslations(j,to);
+  if(!list.length||+j.responseStatus>=400)throw new Error('Could not translate that. Try a shorter word or phrase.');
+  return {best:list[0],others:list.slice(1,4)};
 }
+async function mt(text,from,to){return (await mtAll(text,from,to)).best}
 async function gtxWord(w){
   try{
     const r=await fetch('https://inputtools.google.com/request?text='+encodeURIComponent(w)+'&itc='+cfg.lang+'-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8&app=manglish');
@@ -924,6 +941,7 @@ function showResult(r){
   h+='<div class="wbtns"><button class="pri" id="wspeak">▶ Hear it</button><button id="wsave"'+(saved?' disabled':'')+'>'+(saved?'Saved':'☆ Save')+'</button></div>';
   const tp=tips(man,r.ml,cfg.lang);
   if(tp.length)h+='<ul class="tips">'+tp.map(([k,v])=>'<li><b>'+esc(k)+'</b>: '+esc(v)+'</li>').join('')+'</ul>';
+  if(r.others&&r.others.length)h+='<div class="alts">Also means / also said: <b>'+esc(r.others.map(o=>hasIndic(o)?romanize(o):o).join(', '))+'</b></div>';
   if(r.alts&&r.alts.length)h+='<div class="alts">Not right? Other spellings: '+r.alts.map((a,i)=>'<button data-alt="'+i+'">'+esc(romanize(a))+'</button>').join('')+'</div>';
   h+='<div class="note">'+(r.from==='library'?'From your saved words.':'Online translation; it can be wrong for single words, so check with a local.')+'</div></div>';
   $('wresult').innerHTML=h;
@@ -941,14 +959,14 @@ async function lookup(){
   wmsg('Translating…');$('wresult').innerHTML='';
   try{
     if(W.dir==='en'){
-      const ml=await mt(q,'en',cfg.lang);
+      const tr=await mtAll(q,'en',cfg.lang),ml=tr.best;
       if(!hasIndic(ml))throw new Error('No '+LANGS[cfg.lang].name+' translation found for that. Try different wording.');
-      wmsg('');showResult({en:q,ml,from:'online'});
+      wmsg('');showResult({en:q,ml,others:tr.others,from:'online'});
     }else{
       const ml0=hasIndic(q)?q:null;
       const sc=ml0?{best:ml0,alts:[]}:await toScript(q);
-      const en=await mt(sc.best,cfg.lang,'en');
-      wmsg('');showResult({en,ml:sc.best,alts:sc.alts,typed:q,from:'online'});
+      const tr=await mtAll(sc.best,cfg.lang,'en');
+      wmsg('');showResult({en:tr.best,ml:sc.best,alts:sc.alts,others:tr.others,typed:q,from:'online'});
     }
   }catch(e){wmsg(e.message,true)}
 }
