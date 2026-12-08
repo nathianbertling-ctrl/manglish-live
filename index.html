@@ -189,9 +189,9 @@ body:not([data-view=words]) #words{display:none}
   <label for="wengine">Voice for word pronunciations (<span class="lname">Malayalam</span>)</label>
   <select id="wengine"><option value="phone">Phone voice (free)</option><option value="soniox">Natural voice (Soniox, paid)</option></select>
   <div id="wvBox">
-    <label for="wvoice">Natural voice name or ID</label>
-    <input type="text" id="wvoice" autocomplete="off" placeholder="e.g. Adrian, or your friend's cloned voice">
-    <div class="note">Use a built-in Soniox voice, or a voice you cloned in the Soniox console (Text-to-speech → Voices → Create voice). Each language can have its own voice. A few seconds of speech per word, so a fraction of a cent each time.</div>
+    <label for="wvoice">Natural voice: built-in name, or your cloned voice's ID</label>
+    <input type="text" id="wvoice" autocomplete="off" placeholder="e.g. Adrian, or paste a voice ID">
+    <div class="note">Use a built-in Soniox voice name, or for a cloned voice paste its ID (the long code like 3f2a…-…, shown in the Soniox console under Voices). A cloned voice's name alone won't work. Each language can have its own voice. A few seconds of speech per word, so a fraction of a cent each time.</div>
   </div>
   <div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="wprev">▶ Preview pronunciation voice</button></div>
   <div class="note" id="wprevMsg"></div>
