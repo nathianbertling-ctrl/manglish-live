@@ -823,15 +823,23 @@ window.fromManglish=fromManglish;window.syllables=syllables;window.toLangScript=
 function decodeHTML(t){const ta=document.createElement('textarea');ta.innerHTML=t;return ta.value}
 // MyMemory returns several candidate translations; the top one is sometimes junk scraped from the web.
 // Score them: quality rating, how often they've been used, and whether they come from a trusted source.
+// Translation memories sometimes carry leftover markup from translation software, e.g. "<g id="1">…</g>", plus stray quotes.
+function cleanTr(t){
+  t=decodeHTML(t||'');
+  for(let i=0;i<2;i++)t=decodeHTML(t.replace(/<[^>]*>/g,''));   // tags, including escaped ones like &lt;g&gt;
+  t=t.replace(/[{}]\d*/g,'').replace(/\s+/g,' ').trim();
+  t=t.replace(/^["'“”‘’«»\s]+|["'“”‘’«»\s]+$/g,'').replace(/\s*[:;,]+$/,'').trim();
+  return t;
+}
 function pickTranslations(j,to){
   const ok=t=>t&&!/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)&&(to==='en'?!hasIndic(t):hasIndic(t));
   const score=m=>(+m.quality||0)+Math.min(10,+m['usage-count']||0)*2+(/wikipedia|matecat|mt!|google|microsoft|deepl/i.test(m['created-by']||'')?15:0)-(/public web/i.test(m['created-by']||'')?10:0);
-  const ms=(j.matches||[]).filter(m=>+m.match>=0.95).map(m=>({t:decodeHTML(m.translation||'').trim().replace(/\s*[:;,]+$/,''),s:score(m),web:/public web/i.test(m['created-by']||'')})).filter(m=>ok(m.t)).sort((a,b)=>b.s-a.s);
+  const ms=(j.matches||[]).filter(m=>+m.match>=0.95).map(m=>({t:cleanTr(m.translation),s:score(m),web:/public web/i.test(m['created-by']||'')})).filter(m=>ok(m.t)).sort((a,b)=>b.s-a.s);
   const seen=new Set(),list=[];
   for(const m of ms){const k=m.t.toLowerCase().replace(/[.!?]+$/,'');if(seen.has(k))continue;
     if(list.length&&(m.web||m.s<ms[0].s-10))continue; // only show close, trustworthy runners-up
     seen.add(k);list.push(m.t)}
-  const top=decodeHTML((j.responseData&&j.responseData.translatedText)||'').trim();
+  const top=cleanTr((j.responseData&&j.responseData.translatedText)||'');
   if(!list.length&&ok(top))list.push(top);
   return list;
 }
@@ -910,7 +918,7 @@ const W={
   mine(){return this.list.filter(w=>(w.lang||'ml')===cfg.lang)},
   save(){store.set('words',JSON.stringify(this.list))},
   has(ml){const k=normML(ml);return this.list.some(w=>normML(w.ml)===k)},
-  add(en,ml){if(!ml||this.has(ml))return false;this.list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),en:en.trim(),ml:ml.trim(),lang:cfg.lang,t:Date.now()});this.save();renderList();return true},
+  add(en,ml){en=cleanTr(en);ml=cleanTr(ml);if(!ml||this.has(ml))return false;this.list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),en:en.trim(),ml:ml.trim(),lang:cfg.lang,t:Date.now()});this.save();renderList();return true},
   remove(id){const i=this.list.findIndex(w=>w.id===id);if(i<0)return;this.undo={w:this.list[i],i};this.list.splice(i,1);this.save();renderList();
     wmsg('Deleted. <button id="wundo">Undo</button>',false,true);$('wundo').onclick=()=>{if(this.undo){this.list.splice(this.undo.i,0,this.undo.w);this.undo=null;this.save();renderList();wmsg('')}}},
   find(q){q=q.trim();if(!q)return null;
@@ -918,6 +926,7 @@ const W={
     const k=fkey(q);return this.mine().find(w=>fkey(romanize(w.ml))===k)||(hasIndic(q)?this.mine().find(w=>normML(w.ml)===normML(q)):null)||null}
 };
 W.load();
+{let fixed=false;for(const w of W.list){const e=cleanTr(w.en),m=cleanTr(w.ml);if(e!==w.en||m!==w.ml){w.en=e;w.ml=m;fixed=true}}if(fixed)W.save()}
 
 function wmsg(h,err,html){const m=$('wmsg');if(html)m.innerHTML=h;else m.textContent=h;m.className=err?'err':''}
 function setDir(d){
