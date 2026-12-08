@@ -180,10 +180,21 @@ body:not([data-view=words]) #words{display:none}
   </div>
   <div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="vprev">▶ Preview voice</button></div>
   <div class="note" id="vprevMsg"></div>
+
   <label for="srate">Spoken English speed</label>
   <select id="srate"><option value="0.85">Slower</option><option value="1">Normal</option><option value="1.15">Faster</option><option value="1.3">Fastest</option></select>
   <div class="row"><input type="checkbox" id="duck"><label for="duck">Pause the mic while English is playing</label></div>
   <div class="note">Turn this on only if the English plays through the phone speaker; otherwise the mic hears it. With earbuds, leave it off so you don't miss anything.</div>
+
+  <label for="wengine">Voice for word pronunciations (<span class="lname">Malayalam</span>)</label>
+  <select id="wengine"><option value="phone">Phone voice (free)</option><option value="soniox">Natural voice (Soniox, paid)</option></select>
+  <div id="wvBox">
+    <label for="wvoice">Natural voice name or ID</label>
+    <input type="text" id="wvoice" autocomplete="off" placeholder="e.g. Adrian, or your friend's cloned voice">
+    <div class="note">Use a built-in Soniox voice, or a voice you cloned in the Soniox console (Text-to-speech → Voices → Create voice). Each language can have its own voice. A few seconds of speech per word, so a fraction of a cent each time.</div>
+  </div>
+  <div class="btns" style="justify-content:flex-start;margin-top:10px"><button id="wprev">▶ Preview pronunciation voice</button></div>
+  <div class="note" id="wprevMsg"></div>
 
   <div class="usage">
     <div>This month (estimate): <b id="uMonth">$0.00</b> of <span id="uBudget">$50</span></div>
@@ -363,7 +374,8 @@ window.romanize=romanize;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('ml_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ml_'+k,String(v))}catch(e){}}};
 const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store.get('script','0')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
-  vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian'),lang:LANGS[store.get('lang','ml')]?store.get('lang','ml'):'ml'};
+  vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian'),lang:LANGS[store.get('lang','ml')]?store.get('lang','ml'):'ml',wengine:store.get('wengine','phone')};
+const wvoiceOf=l=>store.get('wvoice_'+l,'Adrian');
 const applySize=()=>document.documentElement.style.setProperty('--size',cfg.size+'px');
 applySize();
 
@@ -387,7 +399,7 @@ function showUsage(){
 }
 function openSettings(){
   $('key').value=cfg.key;$('mode').value=cfg.mode;$('showScript').checked=cfg.script;$('model').value=cfg.model;
-  $('vad').checked=cfg.vad;$('sens').value=cfg.sens;$('hang').value=cfg.hang;$('budget').value=cfg.budget;$('rate').value=cfg.rate;$('email').value=cfg.email;$('srate').value=cfg.srate;$('duck').checked=cfg.duck;$('vengine').value=cfg.vengine;fillPhoneVoices();const known=['Adrian','Daniel','Emma'].includes(cfg.svoice);$('svoice').value=known?cfg.svoice:'__other';$('svOther').value=known?'':cfg.svoice;$('vprevMsg').textContent='';voiceBoxes();
+  $('vad').checked=cfg.vad;$('sens').value=cfg.sens;$('hang').value=cfg.hang;$('budget').value=cfg.budget;$('rate').value=cfg.rate;$('email').value=cfg.email;$('srate').value=cfg.srate;$('duck').checked=cfg.duck;$('vengine').value=cfg.vengine;fillPhoneVoices();const known=['Adrian','Daniel','Emma'].includes(cfg.svoice);$('svoice').value=known?cfg.svoice:'__other';$('svOther').value=known?'':cfg.svoice;$('vprevMsg').textContent='';voiceBoxes();$('wengine').value=cfg.wengine;$('wvoice').value=wvoiceOf(cfg.lang);$('wprevMsg').textContent='';wvBoxes();
   showUsage();$('settings').showModal();
 }
 $('settingsBtn').onclick=openSettings;
@@ -397,7 +409,7 @@ $('saveSet').onclick=()=>{
   cfg.key=$('key').value.trim();cfg.mode=$('mode').value;cfg.script=$('showScript').checked;cfg.model=$('model').value.trim()||'stt-rt-v6';
   cfg.vad=$('vad').checked;cfg.sens=$('sens').value;cfg.hang=Math.max(2,Math.min(30,+$('hang').value||6));
   cfg.budget=Math.max(1,+$('budget').value||50);cfg.rate=Math.max(0,+$('rate').value||0.18);
-  cfg.email=$('email').value.trim();cfg.srate=$('srate').value;cfg.duck=$('duck').checked;store.set('srate',cfg.srate);store.set('duck',cfg.duck?'1':'0');readVoiceForm();store.set('vengine',cfg.vengine);store.set('pvoice',cfg.pvoice);store.set('svoice',cfg.svoice);pickEn();
+  cfg.email=$('email').value.trim();cfg.srate=$('srate').value;cfg.duck=$('duck').checked;store.set('srate',cfg.srate);store.set('duck',cfg.duck?'1':'0');cfg.wengine=$('wengine').value;store.set('wengine',cfg.wengine);store.set('wvoice_'+cfg.lang,$('wvoice').value.trim()||'Adrian');readVoiceForm();store.set('vengine',cfg.vengine);store.set('pvoice',cfg.pvoice);store.set('svoice',cfg.svoice);pickEn();
   for(const k of ['key','mode','model','sens','hang','budget','rate','email'])store.set(k,cfg[k]);
   store.set('script',cfg.script?'1':'0');store.set('vad',cfg.vad?'1':'0');
   $('settings').close();render(true);updateMeter();
@@ -517,7 +529,8 @@ function ttsConnect(){
   return ttsOpening;
 }
 const b64bytes=b=>{const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
-async function sonioxSpeech(text){
+async function sonioxSpeech(text,o){
+  o=o||{};
   if(!cfg.key)throw new Error('add your Soniox key in ⚙');
   const s=await ttsConnect();
   clearTimeout(ttsIdle);ttsIdle=setTimeout(()=>{try{ttsWs&&ttsWs.close()}catch(e){}},30000); // close when idle; billing is per second of speech, not connection
@@ -527,8 +540,8 @@ async function sonioxSpeech(text){
     ttsJobs.set(id,{chunks:[],
       done(){clearTimeout(to);this.chunks.length?res(new Blob(this.chunks.map(b64bytes),{type:'audio/mpeg'})):rej(new Error('no audio returned'))},
       fail(e){clearTimeout(to);rej(e)}});
-    const sp=Math.max(.7,Math.min(1.5,+cfg.srate||1));
-    s.send(JSON.stringify({model:'tts-rt-v2',language:'en',voice:cfg.svoice||'Adrian',audio_format:'mp3',sample_rate:24000,speed:sp,stream_id:id}));
+    const sp=Math.max(.7,Math.min(1.5,+(o.speed||cfg.srate)||1));
+    s.send(JSON.stringify({model:'tts-rt-v2',language:o.language||'en',voice:o.voice||cfg.svoice||'Adrian',audio_format:'mp3',sample_rate:24000,speed:sp,stream_id:id}));
     s.send(JSON.stringify({stream_id:id,text,text_end:true}));
   });
 }
@@ -571,6 +584,14 @@ function fillPhoneVoices(){
 }
 function voiceBoxes(){const s=$('vengine').value==='soniox';$('svBox').style.display=s?'':'none';$('pvBox').style.display=s?'none':'';$('svOther').style.display=$('svoice').value==='__other'?'':'none'}
 function readVoiceForm(){cfg.vengine=$('vengine').value;cfg.pvoice=$('pvoice').value;cfg.svoice=$('svoice').value==='__other'?($('svOther').value.trim()||'Adrian'):$('svoice').value}
+function wvBoxes(){$('wvBox').style.display=$('wengine').value==='soniox'?'':'none'}
+$('wengine').onchange=wvBoxes;
+$('wprev').onclick=async()=>{
+  const m=(t,err)=>{$('wprevMsg').textContent=t;$('wprevMsg').style.color=err?'var(--err)':''};
+  unlockAudio();
+  if($('wengine').value==='soniox'){await speakNatural(SAMPLE[cfg.lang],$('wvoice').value.trim()||'Adrian',m)}
+  else{m('');speakPhone(SAMPLE[cfg.lang])}
+};
 $('vengine').onchange=voiceBoxes;$('svoice').onchange=voiceBoxes;
 if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{if($('settings').open)fillPhoneVoices()});
 $('vprev').onclick=async()=>{
@@ -1018,12 +1039,25 @@ $('wimport').onchange=async e=>{
 let mlVoice=null;
 const pickVoice=()=>{try{const p=cfg.lang.toLowerCase();mlVoice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(p))||null}catch(e){}};
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+const SAMPLE={ml:'നമസ്കാരം, സുഖമാണോ?',ta:'வணக்கம், எப்படி இருக்கீங்க?',hi:'नमस्ते, आप कैसे हैं?',te:'నమస్కారం, ఎలా ఉన్నారు?'};
+async function speakNatural(text,voice,msg){
+  const show=msg||wmsg;
+  try{
+    show('Loading voice…');
+    const b=await sonioxSpeech(text.replace(/…/g,''),{language:cfg.lang,voice,speed:.9});
+    show('');try{player.pause()}catch(e){}await playBlob(b,-1);return true;
+  }catch(e){show('Natural voice failed ('+e.message+'). Check the voice name in ⚙ and your Soniox key.',true);return false}
+}
 function speak(ml){
+  if(cfg.wengine==='soniox'){speakNatural(ml,wvoiceOf(cfg.lang)).then(ok=>{if(!ok)speakPhone(ml,true)});return}
+  speakPhone(ml);
+}
+function speakPhone(ml,quiet){
   if(!('speechSynthesis' in window)){wmsg('This browser cannot speak text.',true);return}
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));u.lang=LANGS[cfg.lang].bcp;if(mlVoice)u.voice=mlVoice;u.rate=.8;
     u.onerror=()=>wmsg('Could not play. Your phone may need a '+LANGS[cfg.lang].name+' voice: Settings → Text-to-speech → Google → install '+LANGS[cfg.lang].name+'.',true);
     speechSynthesis.speak(u);
-    if(!mlVoice)wmsg('No '+LANGS[cfg.lang].name+' voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → '+LANGS[cfg.lang].name+').');
+    if(!mlVoice&&!quiet)wmsg('No '+LANGS[cfg.lang].name+' voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → '+LANGS[cfg.lang].name+').');
   }catch(e){wmsg('Could not play audio.',true)}
 }
 
