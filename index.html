@@ -88,6 +88,33 @@ body:not([data-view=note]) #note{display:none}
 .nitem .nd{color:var(--dim);font-size:13px}
 .tabs button{font-size:15px;padding:0 4px}
 body:not([data-view=words]) #words{display:none}
+body[data-view=reply] #status,body[data-view=reply] #feed,body[data-view=reply] footer,body[data-view=reply] #copy,body[data-view=reply] #clear{display:none}
+body:not([data-view=reply]) #reply{display:none}
+#reply{flex:1;overflow-y:auto;padding:12px 14px 40px;background:var(--panel);border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.rform textarea{width:100%;font:18px/1.35 inherit;font-family:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:none}
+.rbtns{display:flex;gap:8px;margin-top:8px}
+.rbtns button{flex:1;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-weight:700}
+.rbtns #rgo{background:var(--accent);color:#1d1400;border:0}
+#rmic.on{border-color:var(--err);color:var(--err);background:rgba(255,122,107,.08)}
+#rmsg{font-size:14px;color:var(--dim);min-height:22px;margin-top:8px;overflow-wrap:anywhere}
+#rmsg.err{color:var(--err)}
+.rcard .rlbl{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px}
+.rsug{margin-top:8px;color:var(--dim);font-size:13px}
+.rsug button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px}
+.rsug button b{color:var(--accent)}
+.rsug button span{color:var(--dim);font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--dim);font-size:14px;white-space:nowrap}
+.chips button.on{background:var(--accent);color:#1d1400;border-color:var(--accent);font-weight:700}
+#plist .witem .wt{cursor:pointer}
+#pdlmsg button{background:none;border:0;color:var(--you);font-size:14px;text-decoration:underline;padding:0 4px}
+#show{position:fixed;inset:0;z-index:50;background:#fffdf5;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#show .shbox{max-width:900px}
+#shScript{font-size:clamp(34px,9vw,72px);line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+#shMan{font-size:clamp(20px,5vw,34px);color:#8a5a00;margin-top:18px;font-weight:600}
+#shEn{font-size:clamp(16px,4vw,24px);color:#555;margin-top:10px}
+#shClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;color:#111;border-color:#ccc;font-size:18px}
+#shPlay{margin-top:28px;height:56px;padding:0 28px;border-radius:14px;border:0;background:#1d1400;color:#fff;font-size:18px;font-weight:700}
 /* live card save */
 .cardbar{display:flex;justify-content:flex-end;margin-top:6px}
 .mini{background:none;border:1px solid var(--line);color:var(--dim);border-radius:9px;height:34px;padding:0 12px;font-size:14px}
@@ -140,7 +167,7 @@ body:not([data-view=words]) #words{display:none}
   <button class="icon" id="clear">Clear</button>
   <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
 </header>
-<nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabWords">Words</button><button id="tabNote" aria-label="Voice notes">Voice</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
+<nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabReply">Reply</button><button id="tabWords">Words</button><button id="tabNote" aria-label="Voice notes">Voice</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
 <div id="status"><span id="dot"></span><span id="stext">Ready</span></div>
 <main id="feed">
   <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.</div>
@@ -168,6 +195,20 @@ body:not([data-view=words]) #words{display:none}
   <div class="btns" id="nacts" hidden style="justify-content:flex-start"><button id="ncopy">Copy all</button><button id="nnew">Open another</button></div>
   <div class="nhist"><h2>Recent voice notes</h2><div id="nlist"></div></div>
 </section>
+
+<section id="reply">
+  <form id="rform" class="rform"><textarea id="rq" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="go" placeholder="What do you want to say? (in English)"></textarea>
+    <div class="rbtns"><button type="button" id="rmic">🎤 Speak English</button><button type="submit" id="rgo">Translate</button></div></form>
+  <div id="rmsg"></div>
+  <div id="rresult"><div class="note">Type or say it in English. You'll get the <span class="lmix">Manglish</span> to say, can play it aloud, or show them the <span class="lname">Malayalam</span> on screen. The phrasebook below works with no signal.</div></div>
+  <div class="libhead"><h2>Phrasebook <span id="pcount"></span></h2><div class="libtools"><button class="icon" id="pdl">⬇ Voices</button></div></div>
+  <div id="pdlmsg" class="note"></div>
+  <div class="chips" id="pcats"></div>
+  <div id="plist"></div>
+</section>
+<div id="show" hidden><button class="icon" id="shClose" aria-label="Close">✕</button>
+  <div class="shbox"><div id="shScript"></div><div id="shMan"></div><div id="shEn"></div></div>
+  <button id="shPlay">▶ Play</button></div>
 
 <section id="words">
   <div class="dir"><span id="dirFrom">English</span><button class="icon" id="swap" aria-label="Swap direction">⇄</button><span id="dirTo">Manglish</span></div>
@@ -255,6 +296,7 @@ body:not([data-view=words]) #words{display:none}
   <div class="btns"><button id="resetUse">Reset month count</button><button id="cancelSet">Close</button><button class="pri" id="saveSet">Save</button></div>
 </dialog>
 
+<script src="phrases.js"></script>
 <script>
 {
 /* ---------- Malayalam → Manglish ---------- */
@@ -263,12 +305,12 @@ const C={'ക':'k','ഖ':'kh','ഗ':'g','ഘ':'gh','ങ':'ng','ച':'ch','ഛ':'
 const SIGN={'ാ':'aa','ി':'i','ീ':'ee','ു':'u','ൂ':'oo','ൃ':'ru','െ':'e','േ':'e','ൈ':'ai','ൊ':'o','ോ':'o','ൌ':'au','ൗ':'au'};
 const CHILLU={'ൺ':'n','ൻ':'n','ർ':'r','ൽ':'l','ൾ':'l','ൿ':'k'};
 const VIR='്';
-const CL={'ന്റ':'nt','റ്റ':'tt','ങ്ങ':'ng','ഞ്ഞ':'nj','ത്ത':'tth','ച്ച':'cch','ച്ഛ':'cch','ശ്ശ':'ssh','ങ്ക':'nk','ഞ്ച':'nch','ണ്ട':'nd','ട്ട':'tt','മ്പ':'mb','ന്ത':'nth','ക്ഷ':'ksh'};
+const CL={'ഷ്ട':'sht','ക്ട':'kt','സ്ട':'st','ന്റ':'nt','റ്റ':'tt','ങ്ങ':'ng','ഞ്ഞ':'nj','ത്ത':'tth','ച്ച':'cch','ച്ഛ':'cch','ശ്ശ':'ssh','ങ്ക':'nk','ഞ്ച':'nch','ണ്ട':'nd','ട്ട':'tt','മ്പ':'mb','ന്ത':'nth','ക്ഷ':'ksh'};
 const OLDCH={'ണ':'ൺ','ന':'ൻ','ര':'ർ','ല':'ൽ','ള':'ൾ','ക':'ൿ'};
 const isMal=c=>c!==undefined&&c>='ഀ'&&c<='ൿ';
 const hasMal=s=>/[ഀ-ൿ]/.test(s);
 function toManglish(s){
-  s=s.normalize('NFC').replace(/([ണനരലളക])്‍/g,(m,c)=>OLDCH[c]).replace(/[‌‍]/g,'');
+  s=s.normalize('NFC').replace(/([ണനരലളക])്‍/g,(m,c)=>OLDCH[c]).replace(/[‌‍]/g,'').replace(/സ്റ്റ/g,'സ്ട');
   let out='',i=0;
   while(i<s.length){
     const ch=s[i];
@@ -286,7 +328,7 @@ function toManglish(s){
       else out+=cons+'a';
       continue;
     }
-    if(ch==='ം'){out+='m';i++;continue}
+    if(ch==='ം'){out+=/[കഖഗഘ]/.test(s[i+1]||'')?'n':'m';i++;continue} // ംഗ sounds like ng (bhangi)
     if(ch==='ഃ'){out+='h';i++;continue}
     out+=ch;i++;
   }
@@ -315,7 +357,7 @@ const SCR={
        'ஜ':'j','ஷ':'sh','ஸ':'s','ஹ':'h','ஶ':'sh'},
     // Tamil letters change sound by position: க is k at the start, g between vowels; த is th / dh; ட is t / d
     MID:{'க':'g','ட':'d','த':'dh'},
-    CL:{'க்க':'kk','ங்க':'ng','ச்ச':'cch','ஞ்ச':'nj','ட்ட':'tt','ண்ட':'nd','த்த':'tth','ந்த':'ndh','ப்ப':'pp','ம்ப':'mb','ற்ற':'tr','ன்ற':'ndr','ன்ன':'nn','ண்ண':'nn',
+    CL:{'ன்ப':'nb','ண்ப':'nb','ன்க':'ng','ண்க':'ng','க்க':'kk','ங்க':'ng','ச்ச':'cch','ஞ்ச':'nj','ட்ட':'tt','ண்ட':'nd','த்த':'tth','ந்த':'ndh','ப்ப':'pp','ம்ப':'mb','ற்ற':'tr','ன்ற':'ndr','ன்ன':'nn','ண்ண':'nn',
         'ல்ல':'ll','ள்ள':'ll','ம்ம':'mm','ய்ய':'yy','வ்வ':'vv','ங்ங':'ng','ஞ்ஞ':'nj','ந்ந':'nn'}}
 };
 function parseIndic(w,L){
@@ -365,7 +407,7 @@ function romIndic(w,L){
   if(L.hindi){
     // Hindi drops the hidden "a" in many places: kamal (not kamala), apna (not apana)
     const last=n-1;
-    if(n>1&&isC(u[last])&&u[last].v===null&&!u[last].dead&&!u[last].nas&&!u[last].post&&u[last].cs.length===1)u[last].del=true;
+    if(n>1&&isC(u[last])&&u[last].v===null&&!u[last].dead&&!u[last].nas&&!u[last].post&&(u[last].cs.length===1||u[last].cs.length===2&&'रसशषनम'.includes(u[last].cs[0].c)))u[last].del=true; // also dard, dost, kaard
     for(let k=n-2;k>=1;k--){
       const x=u[k];if(!isC(x)||x.v!==null||x.dead||x.nas||x.post||x.cs.length!==1)continue;
       const nx=u[k+1],pv=u[k-1];
@@ -389,18 +431,19 @@ function romIndic(w,L){
       if(L.hindi&&x.nas&&k===n-1&&v==='ee')v='i'; // nahin
       out+=v;
     }
-    if(x.nas){const nx=u[k+1];const f=isC(nx)?clusterRom(nx,k+1,L)[0]:'';out+=!nx||nx.raw!==undefined?L.anusEnd:(/[pbm]/.test(f)?'m':'n')}
+    if(x.nas){const nx=u[k+1];const f=isC(nx)?clusterRom(nx,k+1,L)[0]:'';out+=!nx||nx.raw!==undefined?L.anusEnd:(/[pbmv]/.test(f)?'m':'n')}
     out+=x.post||'';
   }
   return out;
 }
+const HI_WORDS={'में':'mein','यह':'yeh','वह':'voh','माँ':'maa','मैं':'main'}; // usual Hinglish spellings
 const RANGES=[['ta',/[஀-௿]+/g],['te',/[ఀ-౿]+/g],['hi',/[ऀ-ॿ]+/g]];
 const hasIndic=s=>/[ऀ-ൿ]/.test(s||'');
 function romanize(s){
   if(!s)return s;
   s=s.normalize('NFC').replace(/[०-९௦-௯౦-౯൦-൯]/g,d=>String((d.charCodeAt(0)&0xF)-6)).replace(/।/g,'.');
   s=s.replace(/[ഀ-ൿ‌‍]+/g,w=>toManglish(w));
-  for(const [k,re] of RANGES)s=s.replace(re,w=>romIndic(w,SCR[k]));
+  for(const [k,re] of RANGES)s=s.replace(re,w=>k==='hi'&&HI_WORDS[w]||romIndic(w,SCR[k]));
   return s;
 }
 
@@ -586,11 +629,12 @@ async function sonioxSpeech(text,o){
     s.send(JSON.stringify({stream_id:id,text,text_end:true}));
   });
 }
-function playBlob(blob,i){
+function playBlob(blob,i,o){
+  o=o||{};
   return new Promise(res=>{
     const url=URL.createObjectURL(blob),c=cards[i];let done=false;
-    const fin=()=>{if(done)return;done=true;if(c)c.el.classList.remove('speaking');addTts(player.duration);URL.revokeObjectURL(url);ttsUntil=Date.now()+350;updateMeter();res()};
-    player.onended=fin;player.onerror=fin;player.src=url;
+    const fin=()=>{if(done)return;done=true;if(c)c.el.classList.remove('speaking');if(!o.free)addTts(player.duration);URL.revokeObjectURL(url);ttsUntil=Date.now()+350;updateMeter();res()};
+    player.onended=fin;player.onerror=fin;player.src=url;player.defaultPlaybackRate=player.playbackRate=o.rate||1;
     if(c)c.el.classList.add('speaking');
     player.play().catch(()=>{fin();setStatus('Tap the Speak button once to allow audio.',true)});
   });
@@ -630,7 +674,7 @@ $('wengine').onchange=wvBoxes;
 $('wprev').onclick=async()=>{
   const m=(t,err)=>{$('wprevMsg').textContent=t;$('wprevMsg').style.color=err?'var(--err)':''};
   unlockAudio();
-  if($('wengine').value==='soniox'){await speakNatural(SAMPLE[cfg.lang],$('wvoice').value.trim()||'Adrian',m)}
+  if($('wengine').value==='soniox'){await speakNatural(SAMPLE[cfg.lang],$('wvoice').value.trim()||'Adrian',{msg:m})}
   else{m('');speakPhone(SAMPLE[cfg.lang])}
 };
 $('vengine').onchange=voiceBoxes;$('svoice').onchange=voiceBoxes;
@@ -1003,7 +1047,7 @@ $('swap').onclick=()=>{const q=$('wq').value;setDir(W.dir==='en'?'man':'en');$('
 
 let cur=null;
 function showResult(r){
-  cur=r;const man=romanize(r.ml),syl=syllables(man);
+  cur=r;const man=r.man||romanize(r.ml),syl=syllables(man);
   let h='<div class="wcard"><div class="ml">'+esc(man)+'</div>';
   if(r.typed&&fkey(r.typed)!==fkey(man))h+='<div class="typed">You typed: '+esc(r.typed)+'</div>';
   h+='<div class="syl">Say it: <b>'+esc(syl)+'</b></div>';
@@ -1015,7 +1059,7 @@ function showResult(r){
   if(tp.length)h+='<ul class="tips">'+tp.map(([k,v])=>'<li><b>'+esc(k)+'</b>: '+esc(v)+'</li>').join('')+'</ul>';
   if(r.others&&r.others.length)h+='<div class="alts">Also means / also said: <b>'+esc(r.others.map(o=>hasIndic(o)?romanize(o):o).join(', '))+'</b></div>';
   if(r.alts&&r.alts.length)h+='<div class="alts">Not right? Other spellings: '+r.alts.map((a,i)=>'<button data-alt="'+i+'">'+esc(romanize(a))+'</button>').join('')+'</div>';
-  h+='<div class="note">'+(r.from==='library'?'From your saved words.':'Online translation; it can be wrong for single words, so check with a local.')+'</div></div>';
+  h+='<div class="note">'+(r.from==='library'?'From your saved words.':r.from==='phrasebook'?'From the offline phrasebook.':'Online translation; it can be wrong for single words, so check with a local.')+'</div></div>';
   $('wresult').innerHTML=h;
   $('wspeak').onclick=()=>speak(r.ml);
   $('wsave').onclick=()=>{if(W.add(r.en,r.ml)){$('wsave').textContent='Saved';$('wsave').disabled=true}};
@@ -1028,6 +1072,8 @@ async function lookup(){
   const q=$('wq').value.trim();if(!q)return;
   const hit=W.find(q);
   if(hit){wmsg('');showResult({en:hit.en,ml:hit.ml,from:'library',typed:W.dir==='man'?q:''});return}
+  const ph=W.dir==='en'?pbFind(q):pbList().find(p=>fkey(p.man)===fkey(q)||(hasIndic(q)&&normML(p.n)===normML(q)));
+  if(ph){wmsg('');showResult({en:ph.en,ml:ph.n,man:ph.man,from:'phrasebook',typed:W.dir==='man'?q:''});return}
   wmsg('Translating…');$('wresult').innerHTML='';
   try{
     if(W.dir==='en'){
@@ -1082,28 +1128,261 @@ let mlVoice=null;
 const pickVoice=()=>{try{const p=cfg.lang.toLowerCase();mlVoice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(p))||null}catch(e){}};
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 const SAMPLE={ml:'നമസ്കാരം, സുഖമാണോ?',ta:'வணக்கம், எப்படி இருக்கீங்க?',hi:'नमस्ते, आप कैसे हैं?',te:'నమస్కారం, ఎలా ఉన్నారు?'};
-async function speakNatural(text,voice,msg){
-  const show=msg||wmsg;
+// a full stop gives single words a clean, natural ending
+function prepSay(text){let t=text.replace(/…/g,'').trim();if(!/[.?!।]$/.test(t))t+='.';return t}
+// natural-voice audio is kept on the phone, so each phrase is paid for once and plays again with no signal
+const fnv=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+const audioKey=(text,voice)=>new URL('__audio/'+cfg.lang+'/'+fnv(voice+'|'+prepSay(text).normalize('NFC'))+'.mp3',location.href).href;
+async function audioGet(k){try{const c=await caches.open('ml-audio'),r=await c.match(k);return r?await r.blob():null}catch(e){return null}}
+async function audioPut(k,b){try{const c=await caches.open('ml-audio');await c.put(k,new Response(b,{headers:{'content-type':'audio/mpeg'}}))}catch(e){}}
+async function blobSec(b){try{const ac=new OfflineAudioContext(1,1,24000);return (await ac.decodeAudioData(await b.arrayBuffer())).duration}catch(e){return b.size/6000}}
+async function speakNatural(text,voice,o){
+  o=o||{};const show=o.msg||wmsg;
   try{
-    show('Loading voice…');
-    let t=text.replace(/…/g,'').trim();
-    if(!/[.?!।]$/.test(t))t+='.';   // a full stop gives single words a clean, natural ending
-    const b=await sonioxSpeech(t,{language:cfg.lang,voice,speed:1});
-    show('');try{player.pause()}catch(e){}await playBlob(b,-1);return true;
-  }catch(e){show('Natural voice failed ('+e.message+'). Check the voice name in ⚙ and your Soniox key.',true);return false}
+    const k=audioKey(text,voice);let b=await audioGet(k);const cached=!!b;
+    if(!b){show('Loading voice…');b=await sonioxSpeech(prepSay(text),{language:cfg.lang,voice,speed:1});audioPut(k,b)}
+    show('');try{player.pause()}catch(e){}await playBlob(b,-1,{free:cached,rate:o.slow?.72:1});return true;
+  }catch(e){show('Natural voice failed ('+e.message+'). '+(navigator.onLine===false?'No internet, so the phone voice was used.':'Check the voice name in ⚙ and your Soniox key.'),true);return false}
 }
-function speak(ml){
-  if(cfg.wengine==='soniox'){speakNatural(ml,wvoiceOf(cfg.lang)).then(ok=>{if(!ok)speakPhone(ml,true)});return}
-  speakPhone(ml);
+function speak(ml,o){
+  o=o||{};
+  if(cfg.wengine==='soniox'){speakNatural(ml,wvoiceOf(cfg.lang),o).then(ok=>{if(!ok)speakPhone(ml,true,o)});return}
+  speakPhone(ml,false,o);
 }
-function speakPhone(ml,quiet){
-  if(!('speechSynthesis' in window)){wmsg('This browser cannot speak text.',true);return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));u.lang=LANGS[cfg.lang].bcp;if(mlVoice)u.voice=mlVoice;u.rate=.8;
-    u.onerror=()=>wmsg('Could not play. Your phone may need a '+LANGS[cfg.lang].name+' voice: Settings → Text-to-speech → Google → install '+LANGS[cfg.lang].name+'.',true);
+function speakPhone(ml,quiet,o){
+  o=o||{};const show=o.msg||wmsg;
+  if(!('speechSynthesis' in window)){show('This browser cannot speak text.',true);return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));u.lang=LANGS[cfg.lang].bcp;if(mlVoice)u.voice=mlVoice;u.rate=o.slow?.55:.8;
+    u.onerror=()=>show('Could not play. Your phone may need a '+LANGS[cfg.lang].name+' voice: Settings → Text-to-speech → Google → install '+LANGS[cfg.lang].name+'.',true);
     speechSynthesis.speak(u);
-    if(!mlVoice&&!quiet)wmsg('No '+LANGS[cfg.lang].name+' voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → '+LANGS[cfg.lang].name+').');
-  }catch(e){wmsg('Could not play audio.',true)}
+    if(!mlVoice&&!quiet)show('No '+LANGS[cfg.lang].name+' voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → '+LANGS[cfg.lang].name+').');
+  }catch(e){show('Could not play audio.',true)}
 }
+
+/* ---------- Offline phrasebook ---------- */
+const PB={};
+function pbList(l){
+  l=l||cfg.lang;if(PB[l])return PB[l];
+  const raw=((window.PHRASES||{})[l]||'').trim();
+  PB[l]=raw?raw.split('\n').filter(Boolean).map((x,i)=>{const [cat,en,n,o]=x.split('|');return {id:l+'p'+i,cat,en,n,man:(o||'').trim()||romanize(n)}}):[];
+  return PB[l];
+}
+const normEn=s=>(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/[’`]/g,"'").replace(/\bcan't\b/g,'cannot').replace(/\bwon't\b/g,'will not')
+  .replace(/n't\b/g,' not').replace(/'m\b/g,' am').replace(/'re\b/g,' are').replace(/'ll\b/g,' will').replace(/'ve\b/g,' have').replace(/\b(it|what|that|there|where|who|how|he|she)'s\b/g,'$1 is')
+  .replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
+const EN_STOP=new Set("a an the is it to of i me my you your do does can please this that be are am for in at on so".split(' '));
+const enToks=s=>normEn(s).replace(/'/g,'').split(' ').filter(w=>w&&!EN_STOP.has(w)).map(w=>w.replace(/(ing|ed|es|s)$/,''));
+// whole-phrase match, also against each "/"-separated alternative ("No / there isn't")
+function pbFind(q){
+  const k=normEn(q);if(!k)return null;
+  return pbList().find(p=>normEn(p.en)===k||p.en.split('/').some(a=>normEn(a)===k))||null;
+}
+// a few everyday words the phrasebook says differently
+const EN_SYN={train:['railway','station'],rail:['railway'],loo:['toilet'],restroom:['toilet'],bathroom:['toilet'],washroom:['toilet'],cab:['taxi'],tuk:['auto'],rickshaw:['auto'],
+  chemist:['pharmacy'],cost:['much'],price:['much','final'],cheap:['reduce'],cheaper:['reduce'],hi:['hello'],thank:['thank'],thanks:['thank'],bye:['bye','later'],hotel:['room'],
+  eat:['eaten','food','hungry'],drink:['water','thirsty'],sick:['well','feeling'],ill:['well','feeling'],pain:['hurt'],mobile:['phone'],cell:['phone'],charger:['charge'],
+  lavatory:['toilet'],rupee:['rupee'],money:['money','cash'],pay:['pay','cash'],slow:['slowly'],fast:['quickly'],wait:['wait','minute'],understand:['understand'],away:['far'],close:['near'],nearby:['near']};
+let pbDF=null;
+function pbWeights(){ // rarer words count for more: "train" matters more than "where"
+  if(pbDF&&pbDF.l===cfg.lang)return pbDF;const df={};for(const p of pbList())for(const w of new Set(enToks(p.en)))df[w]=(df[w]||0)+1;return pbDF={l:cfg.lang,df};
+}
+function pbSearch(q,max){
+  const qt=enToks(q),qk=fkey(q);if(!qt.length&&!qk)return [];
+  const {df}=pbWeights(),wt=w=>1/(1+(df[w]||0)/6),tot=qt.reduce((a,w)=>a+wt(w),0);
+  const out=[];
+  for(const p of pbList()){
+    const pt=new Set(enToks(p.en)),has=w=>pt.has(w)||[...pt].some(x=>x.startsWith(w)&&w.length>3)||(EN_SYN[w]||[]).some(y=>pt.has(y));
+    let s=qt.length?qt.reduce((a,w)=>a+(has(w)?wt(w):0),0)/tot:0;
+    if(qk.length>2&&fkey(p.man).includes(qk))s=Math.max(s,.9);
+    const cover=pt.size?[...pt].filter(x=>qt.some(w=>w===x||(EN_SYN[w]||[]).includes(x)||(w.length>3&&x.startsWith(w)))).length/pt.size:0;
+    if(s>=.5)out.push([s+cover*.1,p]);
+  }
+  return out.sort((a,b)=>b[0]-a[0]).slice(0,max||30).map(x=>x[1]);
+}
+
+/* ---------- Reply: English → what to say ---------- */
+const rmsg=(h,err,html)=>{const m=$('rmsg');if(html)m.innerHTML=h;else m.textContent=h;m.className=err?'err':''};
+let rcur=null,pcat='basics';
+function showReply(r){
+  rcur=r;const man=r.man||romanize(r.ml),syl=syllables(man);
+  let h='<div class="wcard rcard"><div class="rlbl">Say this</div><div class="ml">'+esc(man)+'</div>';
+  h+='<div class="syl">Slowly: <b>'+esc(syl)+'</b></div>';
+  h+='<div class="script">'+esc(r.ml)+'</div>';
+  h+='<div class="en">'+esc(r.en)+'</div>';
+  const saved=W.has(r.ml);
+  h+='<div class="wbtns"><button class="pri" id="rplay">▶ Play</button><button id="rslow">🐢 Slow</button><button id="rshow">Show them</button><button id="rsave"'+(saved?' disabled':'')+'>'+(saved?'Saved':'☆ Save')+'</button></div>';
+  if(r.others&&r.others.length)h+='<div class="alts">Also said: <b>'+esc(r.others.map(o=>hasIndic(o)?romanize(o):o).join(', '))+'</b></div>';
+  const src={phrasebook:'From the offline phrasebook.',library:'From your saved words.',soniox:'Translated from what you said. Check anything important with a local.',online:'Online translation; it can be wrong, so check anything important with a local.'}[r.from]||'';
+  h+='<div class="note">'+src+'</div></div>';
+  $('rresult').innerHTML=h;
+  $('rplay').onclick=()=>speak(r.ml,{msg:rmsg});
+  $('rslow').onclick=()=>speak(r.ml,{msg:rmsg,slow:true});
+  $('rshow').onclick=()=>openShow(r);
+  $('rsave').onclick=()=>{if(W.add(r.en,r.ml)){$('rsave').textContent='Saved';$('rsave').disabled=true}};
+}
+function suggestHTML(list){
+  return list.length?'<div class="rsug">Closest phrasebook matches:'+list.map(p=>'<button data-pid="'+esc(p.id)+'"><b>'+esc(p.man)+'</b><span>'+esc(p.en)+'</span></button>').join('')+'</div>':'';
+}
+async function replyTyped(){
+  const q=$('rq').value.trim();if(!q)return;
+  stopMic(true);
+  const hit=pbFind(q);
+  if(hit){rmsg('');showReply({en:hit.en,ml:hit.n,man:hit.man,from:'phrasebook'});return}
+  const lib=W.mine().find(w=>normEn(w.en)===normEn(q));
+  if(lib){rmsg('');showReply({en:lib.en,ml:lib.ml,from:'library'});return}
+  const sug=pbSearch(q,4);
+  if(navigator.onLine===false){$('rresult').innerHTML='';rmsg('No internet, so only the offline phrasebook works right now.'+suggestHTML(sug),true,true);return}
+  rmsg('Translating…');$('rresult').innerHTML='';
+  try{
+    const tr=await mtAll(q,'en',cfg.lang);
+    if(!hasIndic(tr.best))throw new Error('No '+LANGS[cfg.lang].name+' translation found. Try different wording.');
+    rmsg(sug.length?suggestHTML(sug):'',false,true);
+    showReply({en:q,ml:tr.best,others:tr.others,from:'online'});
+  }catch(e){rmsg(esc(e.message)+suggestHTML(sug),true,true)}
+}
+$('rform').onsubmit=e=>{e.preventDefault();$('rq').blur();replyTyped()};
+$('rq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('rq').blur();replyTyped()}});
+$('rq').addEventListener('input',()=>renderPhrases());
+$('reply').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pid]');if(!b)return;
+  const p=pbList().find(x=>x.id===b.dataset.pid);if(!p)return;
+  const act=e.target.closest('[data-pact]');
+  if(act&&act.dataset.pact==='play'){speak(p.n,{msg:rmsg});return}
+  if(act&&act.dataset.pact==='save'){if(W.add(p.en,p.n)){act.textContent='✓';act.disabled=true}return}
+  rmsg('');showReply({en:p.en,ml:p.n,man:p.man,from:'phrasebook'});$('reply').scrollTop=0;
+});
+
+/* speaking English into the reply box (Soniox hears English and translates it) */
+const RS={on:false,ws:null,ctx:null,mic:null,node:null,src:null,orig:'',tr:'',po:'',pt:'',t0:0,billed:false,timer:null,endT:null,rec:null};
+function replyConfig(withKey){
+  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true,translation:{type:'one_way',target_language:cfg.lang}};
+  if(withKey)c.api_key=cfg.key;return c;
+}
+function micUI(on){const b=$('rmic');b.classList.toggle('on',on);b.textContent=on?'■ Stop':'🎤 Speak English'}
+function micTeardown(){
+  try{RS.node&&RS.node.disconnect();RS.src&&RS.src.disconnect()}catch(e){}
+  try{RS.mic&&RS.mic.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{RS.ctx&&RS.ctx.close()}catch(e){}
+  RS.node=RS.src=RS.mic=RS.ctx=null;clearTimeout(RS.timer);
+}
+function replyBill(){if(RS.t0&&!RS.billed){RS.billed=true;const s=(Date.now()-RS.t0)/1000;sessionSec+=s;addUsage(s);updateMeter()}}
+function finishMic(){
+  clearTimeout(RS.endT);
+  if(RS.ws){try{RS.ws.close()}catch(e){}RS.ws=null}
+  replyBill();micUI(false);
+  const en=(RS.orig+RS.po).trim(),ml=(RS.tr+RS.pt).trim();
+  if(en)$('rq').value=en;
+  if(ml&&hasIndic(ml)){rmsg('');showReply({en:en||'(what you said)',ml,from:'soniox'})}
+  else if(en)replyTyped();
+  else rmsg('Didn\'t catch that. Tap 🎤 and try again, or type it.',true);
+}
+function stopMic(quiet){
+  if(RS.rec){try{RS.rec.abort()}catch(e){}RS.rec=null;micUI(false);return}
+  if(!RS.on)return;RS.on=false;micTeardown();
+  if(quiet){if(RS.ws){try{RS.ws.close()}catch(e){}RS.ws=null}replyBill();micUI(false);return}
+  rmsg('Translating…');
+  if(RS.ws&&RS.ws.readyState===1){try{RS.ws.send('')}catch(e){}RS.endT=setTimeout(finishMic,4000)}else finishMic();
+}
+function browserDictate(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){rmsg(cfg.key?'No internet. Type your sentence instead.':'Add your Soniox key in ⚙ to speak, or type instead.',true);return}
+  const r=new SR();RS.rec=r;r.lang='en-IN';r.interimResults=true;r.maxAlternatives=1;
+  micUI(true);rmsg('Listening… speak in English');
+  r.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;$('rq').value=t};
+  r.onerror=e=>{RS.rec=null;micUI(false);rmsg(e.error==='not-allowed'?'Microphone blocked. Allow mic access for this site.':'Didn\'t catch that. Try again or type it.',true)};
+  r.onend=()=>{const was=RS.rec;RS.rec=null;micUI(false);if(was&&$('rq').value.trim())replyTyped()};
+  try{r.start()}catch(e){RS.rec=null;micUI(false)}
+}
+async function startMic(){
+  if(RS.on||RS.rec){stopMic();return}
+  unlockAudio();
+  if(!cfg.key||navigator.onLine===false){browserDictate();return}
+  if(running)stop();
+  Object.assign(RS,{on:true,orig:'',tr:'',po:'',pt:'',t0:0,billed:false,endT:null});
+  micUI(true);rmsg('Listening… speak in English');$('rresult').innerHTML='';$('rq').value='';
+  try{RS.mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){RS.on=false;micUI(false);rmsg('Microphone blocked. Allow mic access for this site.',true);return}
+  if(!RS.on){micTeardown();return}
+  RS.ctx=new (window.AudioContext||window.webkitAudioContext)();await RS.ctx.resume();
+  RS.src=RS.ctx.createMediaStreamSource(RS.mic);RS.node=RS.ctx.createScriptProcessor(4096,1,1);
+  const q=[];
+  RS.node.onaudioprocess=e=>{if(!RS.on)return;const b=toPCM(downsample(e.inputBuffer.getChannelData(0),RS.ctx.sampleRate));if(RS.ws&&RS.ws.readyState===1)RS.ws.send(b);else q.push(b)};
+  const mute=RS.ctx.createGain();mute.gain.value=0;RS.src.connect(RS.node);RS.node.connect(mute);mute.connect(RS.ctx.destination);
+  RS.timer=setTimeout(()=>stopMic(),30000); // one sentence at a time; never leave it running
+  try{
+    const ws=await connectAny(replyConfig);
+    if(!RS.on&&!RS.endT){try{ws.close()}catch(e){}return}
+    RS.ws=ws;RS.t0=Date.now();for(const b of q)ws.send(b);q.length=0;
+    ws.onmessage=ev=>{
+      let m;try{m=JSON.parse(ev.data)}catch(e){return}
+      if(m.error_code||m.error_message){rmsg('Soniox: '+(m.error_message||m.error_code),true);stopMic(true);return}
+      if(m.tokens){
+        RS.po='';RS.pt='';let ended=false;
+        for(const t of m.tokens){
+          if(t.text==='<end>'){if(t.is_final)ended=true;continue}
+          const isTr=t.translation_status==='translation';
+          if(t.is_final){if(isTr)RS.tr+=t.text;else RS.orig+=t.text}else{if(isTr)RS.pt+=t.text;else RS.po+=t.text}
+        }
+        $('rq').value=(RS.orig+RS.po).trim();
+        const ml=(RS.tr+RS.pt).trim();if(ml)rmsg((RS.on?'Listening… ':'')+romanize(ml));
+        if(ended&&RS.on&&RS.tr.trim())stopMic(); // you paused after a sentence: done
+      }
+      if(m.finished)finishMic();
+    };
+    ws.onclose=()=>{if(RS.ws===ws){RS.ws=null;if(RS.on){RS.on=false;micTeardown()}finishMic()}};
+  }catch(e){RS.on=false;micTeardown();micUI(false);browserDictate()}
+}
+$('rmic').onclick=startMic;
+
+/* show-them screen: big script for the other person to read */
+function openShow(r){
+  $('shScript').textContent=r.ml;$('shMan').textContent=r.man||romanize(r.ml);$('shEn').textContent=r.en;
+  $('show').hidden=false;
+  try{navigator.wakeLock.request('screen').then(w=>{$('show').wl=w}).catch(()=>{})}catch(e){}
+  $('shPlay').onclick=()=>speak(r.ml,{msg:rmsg});
+}
+$('shClose').onclick=()=>{$('show').hidden=true;try{$('show').wl&&$('show').wl.release()}catch(e){}};
+
+/* phrasebook list */
+function renderPhrases(){
+  const q=$('rq').value.trim(),all=pbList();
+  $('pcount').textContent='('+all.length+')';
+  const cats=PHRASE_CATS.filter(([k])=>all.some(p=>p.cat===k));
+  $('pcats').innerHTML=q?'':cats.map(([k,n])=>'<button data-cat="'+k+'"'+(k===pcat?' class="on"':'')+'>'+esc(n)+'</button>').join('');
+  const items=q?pbSearch(q,30):all.filter(p=>p.cat===pcat);
+  if(!all.length){$('plist').innerHTML='<div class="wempty">No phrasebook for this language yet.</div>';return}
+  if(!items.length){$('plist').innerHTML='<div class="wempty">No phrasebook phrase matches "'+esc(q)+'". Tap Translate to look it up online.</div>';return}
+  $('plist').innerHTML=(q?'<div class="note" style="margin:0 0 4px">Phrasebook matches</div>':'')+items.map(p=>{const s=W.has(p.n);
+    return '<div class="witem" data-pid="'+esc(p.id)+'"><div class="wt"><div class="wm">'+esc(p.man)+'</div>'+(cfg.script?'<div class="ws">'+esc(p.n)+'</div>':'')+'<div class="we">'+esc(p.en)+'</div></div>'+
+      '<button class="mini" data-pact="play" aria-label="Play">▶</button><button class="mini" data-pact="save" aria-label="Save to words"'+(s?' disabled':'')+'>'+(s?'✓':'☆')+'</button></div>'}).join('');
+}
+$('pcats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;pcat=b.dataset.cat;renderPhrases()});
+
+/* download the natural voice for every phrase, so they play with no signal */
+let dlRun=null;
+const dlmsg=(h,html)=>{if(html)$('pdlmsg').innerHTML=h;else $('pdlmsg').textContent=h};
+$('pdl').onclick=async()=>{
+  if(dlRun){dlRun.stop=true;return}
+  const L=LANGS[cfg.lang];
+  if(cfg.wengine!=='soniox'){dlmsg('You\'re using the phone voice for '+L.name+'. It works offline once the voice is installed: phone Settings → Text-to-speech → Google → download '+L.name+'. To keep a natural or cloned voice offline instead, choose "Natural voice" for word pronunciations in ⚙, then tap ⬇ again.');return}
+  if(!cfg.key){openSettings();return}
+  const voice=wvoiceOf(cfg.lang),list=pbList();
+  const missing=[];for(const p of list)if(!(await audioGet(audioKey(p.n,voice))))missing.push(p);
+  if(!missing.length){dlmsg('All '+list.length+' phrases are saved for offline in this voice.');return}
+  const est=missing.reduce((a,p)=>a+p.n.length,0)/11; // about 11 letters of script per second of speech
+  dlmsg('Save '+missing.length+' phrases in this voice for offline use? Costs about $'+Math.max(.01,est/3600*TTS_RATE).toFixed(2)+' once. <button id="pdlgo">Download</button>',true);
+  $('pdlgo').onclick=async()=>{
+    dlRun={stop:false};$('pdl').textContent='■ Stop';let n=0,fail=0;
+    for(const p of missing){
+      if(dlRun.stop)break;
+      dlmsg('Saving voices… '+n+' / '+missing.length);
+      try{const b=await sonioxSpeech(prepSay(p.n),{language:cfg.lang,voice,speed:1});await audioPut(audioKey(p.n,voice),b);addTts(await blobSec(b));n++}
+      catch(e){if(++fail>=3){dlmsg('Stopped: '+e.message+'. Check your key and connection, then try again.');break}}
+    }
+    if(fail<3)dlmsg(dlRun.stop?'Stopped. Saved '+n+' so far; tap ⬇ to carry on.':'Done. '+n+' phrases saved; they play with no signal.');
+    dlRun=null;$('pdl').textContent='⬇ Voices';updateMeter();renderPhrases();
+  };
+};
 
 /* ---------- Voice notes (e.g. WhatsApp) ---------- */
 // Soniox expects audio at real-time pace, so the note plays while the text appears.
@@ -1245,9 +1524,10 @@ async function takeSharedNote(){
 }
 
 /* tabs (views) */
-function setView(v){if(!['live','words','note'].includes(v))v='live';document.body.dataset.view=v;$('tabLive').classList.toggle('on',v==='live');$('tabWords').classList.toggle('on',v==='words');$('tabNote').classList.toggle('on',v==='note');store.set('view',v);if(v==='words')renderList();if(v==='note')renderNoteList()}
+function setView(v){if(!['live','reply','words','note'].includes(v))v='live';document.body.dataset.view=v;$('tabLive').classList.toggle('on',v==='live');$('tabReply').classList.toggle('on',v==='reply');if(v==='reply')renderPhrases();if(v!=='reply')stopMic(true);$('tabWords').classList.toggle('on',v==='words');$('tabNote').classList.toggle('on',v==='note');store.set('view',v);if(v==='words')renderList();if(v==='note')renderNoteList()}
 $('tabLive').onclick=()=>setView('live');
 $('tabWords').onclick=()=>setView('words');
+$('tabReply').onclick=()=>setView('reply');
 $('tabNote').onclick=()=>setView('note');
 function setLang(l,user){
   if(!LANGS[l])l='ml';
@@ -1257,11 +1537,12 @@ function setLang(l,user){
   document.querySelectorAll('.lmix').forEach(e=>e.textContent=L.mix);
   W.seed(l);pickVoice();
   if(user&&changed){
-    $('wresult').innerHTML='';
+    $('wresult').innerHTML='';$('rresult').innerHTML='';rmsg('');stopMic(true);pcat='basics';
     if(running){stop();setStatus('Switched to '+L.name+'. Tap Start to listen.')}
     else setStatus('Now listening for '+L.name);
   }
   setDir(W.dir);
+  if(document.body.dataset.view==='reply')renderPhrases();
 }
 $('lang').onchange=e=>setLang(e.target.value,true);
 setLang(cfg.lang,false);setView(store.get('view','live'));

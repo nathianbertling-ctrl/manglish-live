@@ -1,8 +1,10 @@
-// Keeps the app shell available offline. Always tries the network first so updates show up straight away.
+// Keeps the app shell and phrasebook available offline. Tries the network first so updates show up straight away,
+// but falls back to the saved copy after a few seconds when the signal is weak (buses, hill stations).
 // Also receives voice notes shared from other apps (e.g. WhatsApp → Share → Manglish Live).
-const CACHE = 'manglish-live-v11';
+const CACHE = 'manglish-live-v12';
 const SHARE = 'ml-share';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const AUDIO = 'ml-audio'; // phrase audio saved by the app; kept across updates
+const FILES = ['./', './index.html', './phrases.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -11,7 +13,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== SHARE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== SHARE && k !== AUDIO).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -31,6 +33,28 @@ async function receiveShare(request) {
   return Response.redirect(new URL('./?share=note', self.registration.scope).href, 303);
 }
 
+const fromCache = req => caches.match(req, { ignoreSearch: true })
+  .then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+
+function networkFirst(req) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = r => { if (!done && r) { done = true; resolve(r); } };
+    // slow network: answer from the saved copy, and let the download carry on to refresh it
+    const slow = setTimeout(() => fromCache(req).then(finish), 3500);
+    fetch(req)
+      .then(res => {
+        clearTimeout(slow);
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        finish(res);
+      })
+      .catch(() => {
+        clearTimeout(slow);
+        fromCache(req).then(r => { if (!done) { done = true; resolve(r || Response.error()); } });
+      });
+  });
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
@@ -39,13 +63,5 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith(
-    fetch(req)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
-        return res;
-      })
-      .catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
-  );
+  e.respondWith(networkFirst(req));
 });
