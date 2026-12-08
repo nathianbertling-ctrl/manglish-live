@@ -64,6 +64,7 @@ input[type=text],input[type=password],input[type=number],select{width:100%;font-
 .tabs{display:flex;gap:6px;padding:8px 14px 0}
 .tabs button{flex:1;height:42px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;background:none;color:var(--dim);font-size:16px;font-weight:600}
 .tabs button.on{background:var(--panel);color:var(--ink)}
+#lang{flex:none;width:auto;height:42px;align-self:flex-end;margin-bottom:4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;padding:0 8px}
 body[data-view=words] #status,body[data-view=words] #feed,body[data-view=words] footer,body[data-view=words] #copy,body[data-view=words] #clear{display:none}
 body:not([data-view=words]) #words{display:none}
 /* live card save */
@@ -118,10 +119,10 @@ body:not([data-view=words]) #words{display:none}
   <button class="icon" id="clear">Clear</button>
   <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
 </header>
-<nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabWords">Words</button></nav>
+<nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabWords">Words</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
 <div id="status"><span id="dot"></span><span id="stext">Ready</span></div>
 <main id="feed">
-  <div class="empty" id="empty">Tap <b>Start</b> and let someone speak Malayalam.<br><br>You'll see how the words sound in <b>Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.</div>
+  <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.</div>
 </main>
 <footer>
   <button id="go">Start listening</button>
@@ -148,8 +149,8 @@ body:not([data-view=words]) #words{display:none}
 
   <label for="mode">Mode</label>
   <select id="mode">
-    <option value="one_way">Listen: Malayalam → English</option>
-    <option value="two_way">Conversation: also show what I say (English) in Manglish</option>
+    <option value="one_way">Listen: translate into English</option>
+    <option value="two_way">Conversation: also show what I say (English) in the other language</option>
   </select>
 
   <div class="row"><input type="checkbox" id="vad"><label for="vad">Auto-pause when quiet (saves money)</label></div>
@@ -162,7 +163,7 @@ body:not([data-view=words]) #words{display:none}
   <label for="hang">Pause after this many quiet seconds</label>
   <input type="number" id="hang" min="2" max="30" step="1">
 
-  <div class="row"><input type="checkbox" id="showScript"><label for="showScript">Also show Malayalam script</label></div>
+  <div class="row"><input type="checkbox" id="showScript"><label for="showScript">Also show the original script</label></div>
 
   <label for="vengine">Voice for spoken English</label>
   <select id="vengine"><option value="phone">Phone voice (free)</option><option value="soniox">Natural voice (Soniox, paid)</option></select>
@@ -242,12 +243,127 @@ function toManglish(s){
   return out;
 }
 window.toManglish=toManglish;
+/* ---------- Tamil / Hindi / Telugu → English letters (Tanglish, Hinglish, Tenglish) ---------- */
+const SCR={
+  te:{lo:0x0C00,vir:'్',anus:'ం',vis:'ః',anusEnd:'m',
+    V:{'అ':'a','ఆ':'aa','ఇ':'i','ఈ':'ee','ఉ':'u','ఊ':'oo','ఋ':'ru','ఎ':'e','ఏ':'e','ఐ':'ai','ఒ':'o','ఓ':'o','ఔ':'au'},
+    S:{'ా':'aa','ి':'i','ీ':'ee','ు':'u','ూ':'oo','ృ':'ru','ె':'e','ే':'e','ై':'ai','ొ':'o','ో':'o','ౌ':'au'},
+    C:{'క':'k','ఖ':'kh','గ':'g','ఘ':'gh','ఙ':'n','చ':'ch','ఛ':'chh','జ':'j','ఝ':'jh','ఞ':'n','ట':'t','ఠ':'th','డ':'d','ఢ':'dh','ణ':'n','త':'t','థ':'th','ద':'d','ధ':'dh','న':'n',
+       'ప':'p','ఫ':'ph','బ':'b','భ':'bh','మ':'m','య':'y','ర':'r','ఱ':'r','ల':'l','ళ':'l','వ':'v','శ':'sh','ష':'sh','స':'s','హ':'h'},
+    CL:{}},
+  hi:{lo:0x0900,vir:'्',anus:'ं',candra:'ँ',vis:'ः',nukta:'़',anusEnd:'n',hindi:true,
+    V:{'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o','ऎ':'e','ऒ':'o'},
+    S:{'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','ॆ':'e','ॊ':'o'},
+    C:{'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n',
+       'प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','ळ':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h'},
+    NK:{'क':'q','ख':'kh','ग':'g','ज':'z','ड':'d','ढ':'dh','फ':'f','य':'y'}, // letters with a dot: z, f, ड़ as in "ladka"
+    CL:{'ज्ञ':'gy','च्छ':'cch','क्ष':'ksh'}},
+  ta:{lo:0x0B80,vir:'்',anus:'ஂ',vis:'ஃ',anusEnd:'m',tamil:true,
+    V:{'அ':'a','ஆ':'aa','இ':'i','ஈ':'ee','உ':'u','ஊ':'oo','எ':'e','ஏ':'e','ஐ':'ai','ஒ':'o','ஓ':'o','ஔ':'au'},
+    S:{'ா':'aa','ி':'i','ீ':'ee','ு':'u','ூ':'oo','ெ':'e','ே':'e','ை':'ai','ொ':'o','ோ':'o','ௌ':'au'},
+    C:{'க':'k','ங':'ng','ச':'s','ஞ':'nj','ட':'t','ண':'n','த':'th','ந':'n','ப':'p','ம':'m','ய':'y','ர':'r','ல':'l','வ':'v','ழ':'zh','ள':'l','ற':'r','ன':'n',
+       'ஜ':'j','ஷ':'sh','ஸ':'s','ஹ':'h','ஶ':'sh'},
+    // Tamil letters change sound by position: க is k at the start, g between vowels; த is th / dh; ட is t / d
+    MID:{'க':'g','ட':'d','த':'dh'},
+    CL:{'க்க':'kk','ங்க':'ng','ச்ச':'cch','ஞ்ச':'nj','ட்ட':'tt','ண்ட':'nd','த்த':'tth','ந்த':'ndh','ப்ப':'pp','ம்ப':'mb','ற்ற':'tr','ன்ற':'ndr','ன்ன':'nn','ண்ண':'nn',
+        'ல்ல':'ll','ள்ள':'ll','ம்ம':'mm','ய்ய':'yy','வ்வ':'vv','ங்ங':'ng','ஞ்ஞ':'nj','ந்ந':'nn'}}
+};
+function parseIndic(w,L){
+  const u=[];let i=0;
+  while(i<w.length){
+    const ch=w[i];
+    if(L.V[ch]!==undefined){u.push({iv:L.V[ch]});i++;continue}
+    if(L.C[ch]!==undefined){
+      const cs=[];
+      for(;;){
+        const c=w[i];i++;let r=L.C[c],key=c;
+        if(L.nukta&&w[i]===L.nukta){if(L.NK[c]!==undefined)r=L.NK[c];key=c+L.nukta;i++}
+        cs.push({c,key,r});
+        if(w[i]===L.vir&&L.C[w[i+1]]!==undefined){i++;continue}
+        break;
+      }
+      const x={cs,v:null,dead:false,nas:false,post:''};
+      if(w[i]===L.vir){x.dead=true;i++}
+      else if(L.S[w[i]]!==undefined){x.v=L.S[w[i]];i++}
+      u.push(x);continue;
+    }
+    if(ch===L.anus||(L.candra&&ch===L.candra)){const p=u[u.length-1];if(p&&!p.raw)p.nas=true;else u.push({raw:'n'});i++;continue}
+    if(ch===L.vis){const p=u[u.length-1];if(p)p.post+='h';i++;continue}
+    if(ch===L.nukta){i++;continue}
+    u.push({raw:ch});i++;
+  }
+  return u;
+}
+function clusterRom(x,idx,L){
+  const cs=x.cs;let out='';
+  for(let j=0;j<cs.length;){
+    if(j+1<cs.length){
+      const k=cs[j].key+L.vir+cs[j+1].key;
+      if(L.CL[k]!==undefined){out+=L.CL[k];j+=2;continue}
+      if(cs[j].key===cs[j+1].key){const r=cs[j].r;out+=r[0]+r;j+=2;continue} // doubled letter: kk, cch, tth
+    }
+    let r=cs[j].r;
+    if(L.tamil&&cs.length===1&&idx>0&&L.MID[cs[j].c])r=L.MID[cs[j].c];
+    out+=r;j++;
+  }
+  return out;
+}
+function romIndic(w,L){
+  const u=parseIndic(w,L),n=u.length;
+  const isC=x=>x&&x.cs;
+  const hasV=x=>x&&(x.iv!==undefined||(x.cs&&(x.v!==null||(!x.dead&&!x.del))));
+  if(L.hindi){
+    // Hindi drops the hidden "a" in many places: kamal (not kamala), apna (not apana)
+    const last=n-1;
+    if(n>1&&isC(u[last])&&u[last].v===null&&!u[last].dead&&!u[last].nas&&!u[last].post&&u[last].cs.length===1)u[last].del=true;
+    for(let k=n-2;k>=1;k--){
+      const x=u[k];if(!isC(x)||x.v!==null||x.dead||x.nas||x.post||x.cs.length!==1)continue;
+      const nx=u[k+1],pv=u[k-1];
+      if(isC(nx)&&nx.cs.length===1&&hasV(nx)&&hasV(pv)&&!(isC(pv)&&pv.del))x.del=true;
+    }
+  }
+  let out='';
+  for(let k=0;k<n;k++){
+    const x=u[k];
+    if(x.raw!==undefined){out+=x.raw;continue}
+    let v;
+    if(x.iv!==undefined){
+      v=x.iv;
+      if(L.hindi&&(v==='e'||v==='ai')&&/(i|ee)$/.test(out))v='y'+v; // chaahiye, boliye
+      if(L.hindi&&k===n-1&&v==='ee')v='i'; // padhai
+      out+=v;
+    }else{
+      out+=clusterRom(x,k,L);
+      v=x.dead||x.del?'':(x.v===null?'a':x.v);
+      if(L.hindi&&k===n-1||L.hindi&&k===n-2&&u[n-1].raw!==undefined){if(v==='aa'&&!x.nas)v='a';if(v==='ee')v='i'} // kya, khaana, paani (but haan, kahaan)
+      if(L.hindi&&x.nas&&k===n-1&&v==='ee')v='i'; // nahin
+      out+=v;
+    }
+    if(x.nas){const nx=u[k+1];const f=isC(nx)?clusterRom(nx,k+1,L)[0]:'';out+=!nx||nx.raw!==undefined?L.anusEnd:(/[pbm]/.test(f)?'m':'n')}
+    out+=x.post||'';
+  }
+  return out;
+}
+const RANGES=[['ta',/[஀-௿]+/g],['te',/[ఀ-౿]+/g],['hi',/[ऀ-ॿ]+/g]];
+const hasIndic=s=>/[ऀ-ൿ]/.test(s||'');
+function romanize(s){
+  if(!s)return s;
+  s=s.normalize('NFC').replace(/[०-९௦-௯౦-౯൦-൯]/g,d=>String((d.charCodeAt(0)&0xF)-6)).replace(/।/g,'.');
+  s=s.replace(/[ഀ-ൿ‌‍]+/g,w=>toManglish(w));
+  for(const [k,re] of RANGES)s=s.replace(re,w=>romIndic(w,SCR[k]));
+  return s;
+}
+
+const LANGS={ml:{name:'Malayalam',mix:'Manglish',bcp:'ml-IN',ex:'ethra roopa'},ta:{name:'Tamil',mix:'Tanglish',bcp:'ta-IN',ex:'evvalavu'},
+  hi:{name:'Hindi',mix:'Hinglish',bcp:'hi-IN',ex:'kitna hai'},te:{name:'Telugu',mix:'Tenglish',bcp:'te-IN',ex:'idi enta'}};
+window.romanize=romanize;
+
 
 /* ---------- settings & usage ---------- */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('ml_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ml_'+k,String(v))}catch(e){}}};
 const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store.get('script','0')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
-  vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian')};
+  vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian'),lang:LANGS[store.get('lang','ml')]?store.get('lang','ml'):'ml'};
 const applySize=()=>document.documentElement.style.setProperty('--size',cfg.size+'px');
 applySize();
 
@@ -315,18 +431,18 @@ function pairs(){
 }
 function cardHTML(x){
   // Whichever side is Malayalam is shown as Manglish (big); the other side is English.
-  const oMal=hasMal(x.o),tMal=hasMal(x.t);
+  const oMal=hasIndic(x.o),tMal=hasIndic(x.t);
   let mal,en,you=false;
   if(oMal||!tMal){mal=x.o;en=x.t}else{mal=x.t;en=x.o;you=true}
-  const man=hasMal(mal)?toManglish(mal):mal;
+  const man=hasIndic(mal)?romanize(mal):mal;
   let h=you?'<div class="tag">You said · say it like this</div>':'';
   h+='<div class="ml">'+esc(man||'…')+'</div>';
-  if(cfg.script&&hasMal(mal))h+='<div class="script">'+esc(mal)+'</div>';
+  if(cfg.script&&hasIndic(mal))h+='<div class="script">'+esc(mal)+'</div>';
   if(en)h+='<div class="en">'+esc(en)+'</div>';
-  if(!x.p&&hasMal(mal)&&en){const saved=W.has(mal);h+='<div class="cardbar">'+(you?'':'<button class="mini" data-say>🔊 Hear English</button> ')+'<button class="mini'+(saved?' done':'')+'" data-save>'+(saved?'Saved':'☆ Save to words')+'</button></div>'}
+  if(!x.p&&hasIndic(mal)&&en){const saved=W.has(mal);h+='<div class="cardbar">'+(you?'':'<button class="mini" data-say>🔊 Hear English</button> ')+'<button class="mini'+(saved?' done':'')+'" data-save>'+(saved?'Saved':'☆ Save to words')+'</button></div>'}
   return {h,you};
 }
-function cardPair(x){const oMal=hasMal(x.o);return oMal||!hasMal(x.t)?{ml:x.o,en:x.t}:{ml:x.t,en:x.o}}
+function cardPair(x){const oMal=hasIndic(x.o);return oMal||!hasIndic(x.t)?{ml:x.o,en:x.t}:{ml:x.t,en:x.o}}
 feed.addEventListener('click',e=>{
   const b=e.target.closest('[data-save],[data-say]');if(!b)return;
   const i=cards.findIndex(c=>c.el.contains(b));const x=pairs()[i];if(!x)return;
@@ -350,7 +466,7 @@ function render(force){
 }
 $('clear').onclick=()=>{finals=[];for(const s of streams)s.partial=[];spokeUpTo=0;lastSig='';sayQ.length=0;try{speechSynthesis.cancel();player.pause()}catch(e){}render(true)};
 $('copy').onclick=async()=>{
-  const txt=pairs().map(x=>{const m=hasMal(x.o)?x.o:x.t,e=hasMal(x.o)?x.t:x.o;return toManglish(m)+(cfg.script&&hasMal(m)?'\n'+m:'')+(e?'\n'+e:'')}).join('\n\n');
+  const txt=pairs().map(x=>{const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return romanize(m)+(cfg.script&&hasIndic(m)?'\n'+m:'')+(e?'\n'+e:'')}).join('\n\n');
   try{await navigator.clipboard.writeText(txt);setStatus('Copied')}catch(e){setStatus('Copy not allowed here',true)}
 };
 
@@ -477,9 +593,9 @@ function trySpeak(ps){
   while(spokeUpTo<ps.length){
     const x=ps[spokeUpTo],isLast=spokeUpTo===ps.length-1;
     if(x.p)break;                                            // still being heard
-    if(hasMal(x.o)&&!x.t&&isLast)break;                      // translation not arrived yet
+    if(hasIndic(x.o)&&!x.t&&isLast)break;                      // translation not arrived yet
     if(!(x.closed||(isLast&&Date.now()-lastChange>1200)))break; // wait for the sentence to finish
-    if(hasMal(x.o)&&x.t&&!hasMal(x.t))sayEnglish(x.t,spokeUpTo,false); // only the other person's Malayalam, never your own words
+    if(hasIndic(x.o)&&x.t&&!hasIndic(x.t))sayEnglish(x.t,spokeUpTo,false); // only the other person's Malayalam, never your own words
     spokeUpTo++;
   }
 }
@@ -524,8 +640,8 @@ function isSpeech(f){
   return sp;
 }
 function config(withKey){
-  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['ml','en'],enable_language_identification:true,enable_endpoint_detection:true,
-    translation:cfg.mode==='two_way'?{type:'two_way',language_a:'ml',language_b:'en'}:{type:'one_way',target_language:'en'}};
+  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],enable_language_identification:true,enable_endpoint_detection:true,
+    translation:cfg.mode==='two_way'?{type:'two_way',language_a:cfg.lang,language_b:'en'}:{type:'one_way',target_language:'en'}};
   if(withKey)c.api_key=cfg.key;
   return c;
 }
@@ -652,43 +768,56 @@ function syllables(man){
     return syl.join('·');
   }).join('');
 }
-function tips(man,ml){
-  const m=' '+man.toLowerCase()+' ',t=[];ml=ml||'';
-  if(/zh/.test(m))t.push(['zh','curl your tongue back and say a soft "r-l" (as in Kozhikode)']);
-  if(/th/.test(m))t.push(['th','a soft t with the tongue on your teeth, not "th" as in "the"']);
-  if(/nj/.test(m))t.push(['nj','like "ny" in "canyon"']);
+function tips(man,scr,lang){
+  const m=' '+man.toLowerCase()+' ',t=[];scr=scr||'';const dr=lang==='ml'||lang==='ta';
+  if(dr&&/zh/.test(m))t.push(['zh','curl your tongue back and say a soft "r-l" (as in '+(lang==='ta'?'Tamil, "thamizh"':'Kozhikode')+')']);
+  if(/th/.test(m))t.push(dr?['th','a soft t with the tongue on your teeth, not "th" as in "the"']:['th','a t with a small puff of air, never "th" as in "the"']);
+  if(!dr&&/(kh|gh|chh|jh|dh|bh|ph)/.test(m))t.push(['h after a letter','add a puff of air: kh, gh, dh, bh']);
+  if(dr&&/nj/.test(m))t.push(['nj','like "ny" in "canyon"']);
   if(/ng/.test(m))t.push(['ng','like "ng" in "sing"']);
   if(/(aa|ee|oo)/.test(m))t.push(['aa, ee, oo','held long: "father", "see", "food"']);
   if(/[^aeiou ]a([^aeiou]|\b)/.test(m))t.push(['a','a single a is short, like the "u" in "cup"']);
-  if(/[^aeiou]u\b/.test(m))t.push(['final u','very short and soft, almost swallowed']);
-  if(/(kk|pp|tt|ll|mm|nn|ss|cch|tth)/.test(m))t.push(['double letters','hold the sound a moment longer, like "bookkeeper"']);
-  if(/[ടഠഡഢ]/.test(ml))t.push(['t, d','in this word the tongue curls back to the roof of the mouth']);
+  if(lang==='ml'&&/[^aeiou]u\b/.test(m))t.push(['final u','very short and soft, almost swallowed']);
+  if(/(kk|pp|tt|ll|mm|nn|ss|cch|tth|dd|gg|bb|vv|yy)/.test(m))t.push(['double letters','hold the sound a moment longer, like "bookkeeper"']);
+  const RF={ml:/[ടഠഡഢ]/,ta:/[ட]/,te:/[టఠడఢ]/,hi:/[टठडढ]/}[lang];
+  if(RF&&RF.test(scr))t.push(['t, d','in this word the tongue curls back to the roof of the mouth']);
   return t.slice(0,5);
 }
-
 /* ---------- Words: Manglish → Malayalam script (offline fallback) ---------- */
 const RV={aa:['ആ','ാ'],ae:['ഏ','േ'],ai:['ഐ','ൈ'],au:['ഔ','ൌ'],ee:['ഈ','ീ'],ii:['ഈ','ീ'],oo:['ഊ','ൂ'],a:['അ',''],i:['ഇ','ി'],u:['ഉ','ു'],e:['എ','െ'],o:['ഒ','ൊ']};
 const RVK=['aa','ae','ai','au','ee','ii','oo','a','i','u','e','o'];
 const RC=[['nth','ന്ത'],['nj','ഞ'],['ng','ങ'],['zh','ഴ'],['th','ത'],['dh','ദ'],['ch','ച'],['sh','ശ'],['kh','ഖ'],['gh','ഘ'],['ph','ഫ'],['bh','ഭ'],['jh','ഝ'],['nt','ന്റ'],['nd','ണ്ട'],['tt','ട്ട'],
   ['k','ക'],['g','ഗ'],['c','ക'],['j','ജ'],['t','ട'],['d','ഡ'],['n','ന'],['p','പ'],['b','ബ'],['m','മ'],['y','യ'],['r','ര'],['l','ല'],['v','വ'],['w','വ'],['s','സ'],['h','ഹ'],['f','ഫ'],['z','സ'],['q','ക'],['x','ക്സ']];
 const FINAL={'ന':'ൻ','ല':'ൽ','ര':'ർ','ണ':'ൺ','ള':'ൾ'};
-function fromManglish(s){
+function fromManglish(s,lang){
+  lang=lang||'ml';
+  // other languages: t is usually the soft (dental) t, th is aspirated in Hindi/Telugu, and nt/nd are just n + t/d
+  const rc=lang==='ml'?RC:RC.filter(([k])=>k!=='nt'&&k!=='nd').map(([k,v])=>k==='t'?[k,'ത']:k==='th'&&lang!=='ta'?[k,'ഥ']:[k,v]);
   return s.toLowerCase().split(/(\s+)/).map(w=>{
     if(!w||/^\s+$/.test(w))return w;
     let out='',i=0,pend=null;
     while(i<w.length){
       const v=RVK.find(k=>w.startsWith(k,i));
       if(v){if(pend!==null){out+=pend+RV[v][1];pend=null}else out+=RV[v][0];i+=v.length;continue}
-      const c=RC.find(([k])=>w.startsWith(k,i));
+      const c=rc.find(([k])=>w.startsWith(k,i));
       if(c){if(pend!==null)out+=pend+VIR;pend=c[1];i+=c[0].length;continue}
       if(pend!==null){out+=pend+VIR;pend=null}
       out+=w[i];i++;
     }
-    if(pend!==null){const l=pend.slice(-1);out+=FINAL[l]?pend.slice(0,-1)+FINAL[l]:(pend==='മ'?'ം':pend+VIR)}
+    if(pend!==null){const l=pend.slice(-1);out+=lang==='ml'&&FINAL[l]?pend.slice(0,-1)+FINAL[l]:(lang!=='ta'&&lang!=='hi'&&pend==='മ'?'ം':pend+VIR)}
     return out;
   }).join('');
 }
-window.fromManglish=fromManglish;window.syllables=syllables;
+// Same letters sit at the same positions in each Indian script, so a Malayalam guess can be moved into Tamil, Hindi or Telugu.
+function toLangScript(s,lang){
+  if(lang==='ml')return s;
+  const lo=SCR[lang].lo;let out='';
+  for(const ch of s){const c=ch.charCodeAt(0);out+=c>=0x0D00&&c<=0x0D7F?String.fromCharCode(lo+(c-0x0D00)):ch}
+  if(lang==='hi')out=out.replace(/ॆ/g,'े').replace(/ॊ/g,'ो').replace(/ऎ/g,'ए').replace(/ऒ/g,'ओ').replace(/्(?=\s|$|[?!.,])/g,'');
+  if(lang==='ta')out=out.replace(/[஖-஘]/g,'க').replace(/஛/g,'ச').replace(/஝/g,'ஜ').replace(/[஠-஢]/g,'ட').replace(/[஥-஧]/g,'த').replace(/[஫-஭]/g,'ப').replace(/ஂ/g,'ம்');
+  return out;
+}
+window.fromManglish=fromManglish;window.syllables=syllables;window.toLangScript=toLangScript;
 
 /* ---------- Words: online lookups (free services) ---------- */
 function decodeHTML(t){const ta=document.createElement('textarea');ta.innerHTML=t;return ta.value}
@@ -703,11 +832,11 @@ async function mt(text,from,to){
 }
 async function gtxWord(w){
   try{
-    const r=await fetch('https://inputtools.google.com/request?text='+encodeURIComponent(w)+'&itc=ml-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8&app=manglish');
+    const r=await fetch('https://inputtools.google.com/request?text='+encodeURIComponent(w)+'&itc='+cfg.lang+'-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8&app=manglish');
     const j=await r.json();
     if(j[0]==='SUCCESS'&&j[1]&&j[1][0]&&j[1][0][1]&&j[1][0][1].length)return j[1][0][1];
   }catch(e){}
-  return [fromManglish(w)];
+  return [toLangScript(fromManglish(w,cfg.lang),cfg.lang)];
 }
 async function toScript(q){
   const ws=q.trim().split(/\s+/);
@@ -725,35 +854,67 @@ const STARTER=[['Hello','നമസ്കാരം'],['Thank you','നന്ദ�
   ['Come here','ഇവിടെ വരൂ'],['Let\'s go','പോകാം'],['Stop here','ഇവിടെ നിർത്തൂ'],['Straight ahead','നേരെ'],['Left','ഇടത്'],['Right','വലത്'],
   ['Today','ഇന്ന്'],['Tomorrow','നാളെ'],['Yesterday','ഇന്നലെ'],['House','വീട്'],['Money','പൈസ'],['Hospital','ആശുപത്രി'],
   ['Mother','അമ്മ'],['Father','അച്ഛൻ'],['Elder brother','ചേട്ടൻ'],['Elder sister','ചേച്ചി'],['Child','കുട്ടി'],['Sorry','ക്ഷമിക്കണം'],['See you later','പിന്നെ കാണാം']];
+const STARTERS_MORE={
+te:[['Hello','నమస్కారం'],['Thank you','ధన్యవాదాలు'],['Yes','అవును'],['No','కాదు'],['There isn\'t / no','లేదు'],['Okay','సరే'],['How are you?','ఎలా ఉన్నారు?'],['I\'m fine','నేను బాగున్నాను'],
+  ['What is your name?','మీ పేరు ఏమిటి?'],['My name is…','నా పేరు…'],['How much is this?','ఇది ఎంత?'],['Too expensive','చాలా ఖరీదు'],['Please reduce the price','ధర తగ్గించండి'],
+  ['Where is it?','ఎక్కడ ఉంది?'],['Water','నీళ్ళు'],['Food','భోజనం'],['Tea','టీ'],['Coffee','కాఫీ'],['Rice (cooked)','అన్నం'],['Not spicy','కారం వద్దు'],
+  ['Enough','చాలు'],['I want / need','కావాలి'],['I don\'t want','వద్దు'],['Have you eaten?','భోజనం చేశారా?'],['Very nice / tasty','చాలా బాగుంది'],
+  ['I don\'t understand','నాకు అర్థం కాలేదు'],['Please speak slowly','నెమ్మదిగా మాట్లాడండి'],['I don\'t know Telugu','నాకు తెలుగు రాదు'],['A little','కొంచెం'],
+  ['What?','ఏమిటి?'],['Where?','ఎక్కడ?'],['When?','ఎప్పుడు?'],['Who?','ఎవరు?'],['Why?','ఎందుకు?'],
+  ['Come here','ఇక్కడికి రండి'],['Let\'s go','వెళ్దాం'],['Stop here','ఇక్కడ ఆపండి'],['Today','ఈరోజు'],['Tomorrow','రేపు'],['Yesterday','నిన్న'],
+  ['House','ఇల్లు'],['Money','డబ్బు'],['Hospital','ఆసుపత్రి'],['Mother','అమ్మ'],['Father','నాన్న'],['Elder brother','అన్నయ్య'],['Elder sister','అక్క'],['Sorry','క్షమించండి']],
+hi:[['Hello','नमस्ते'],['Thank you','धन्यवाद'],['Yes','हाँ'],['No','नहीं'],['Okay','ठीक है'],['How are you?','आप कैसे हैं?'],['I\'m fine','मैं ठीक हूँ'],
+  ['What is your name?','आपका नाम क्या है?'],['My name is…','मेरा नाम…'],['How much is this?','ये कितने का है?'],['Too expensive','बहुत महंगा है'],['Please reduce the price','थोड़ा कम करो'],
+  ['Where is it?','कहाँ है?'],['Water','पानी'],['Food','खाना'],['Tea','चाय'],['Coffee','कॉफ़ी'],['Rice (cooked)','चावल'],['Not spicy','तीखा नहीं'],
+  ['Enough','बस'],['I want / need','मुझे चाहिए'],['I don\'t want','नहीं चाहिए'],['Have you eaten?','आपने खाना खाया?'],['Very good','बहुत अच्छा'],
+  ['I don\'t understand','मुझे समझ नहीं आया'],['Please speak slowly','धीरे बोलिए'],['I don\'t know Hindi','मुझे हिंदी नहीं आती'],['A little','थोड़ा'],
+  ['What?','क्या?'],['Where?','कहाँ?'],['When?','कब?'],['Who?','कौन?'],['Why?','क्यों?'],
+  ['Come here','यहाँ आइए'],['Let\'s go','चलो'],['Stop here','यहाँ रोकिए'],['Today','आज'],['Tomorrow / yesterday','कल'],
+  ['House','घर'],['Money','पैसे'],['Hospital','अस्पताल'],['Mother','माँ'],['Father','पिताजी'],['Elder brother','भैया'],['Elder sister','दीदी'],['Sorry','माफ़ कीजिए']],
+ta:[['Hello','வணக்கம்'],['Thank you','நன்றி'],['Yes','ஆமாம்'],['No / there isn\'t','இல்லை'],['Okay','சரி'],['How are you?','எப்படி இருக்கீங்க?'],['I\'m fine','நான் நல்லா இருக்கேன்'],
+  ['What is your name?','உங்க பேர் என்ன?'],['My name is…','என் பெயர்…'],['How much is this?','இது எவ்வளவு?'],['Too expensive','ரொம்ப விலை'],['Please reduce the price','கொஞ்சம் குறைச்சு கொடுங்க'],
+  ['Where is it?','எங்கே இருக்கு?'],['Water','தண்ணீர்'],['Food','சாப்பாடு'],['Tea','டீ'],['Coffee','காபி'],['Rice (cooked)','சாதம்'],['Not spicy','காரம் வேண்டாம்'],
+  ['Enough','போதும்'],['I want / need','வேணும்'],['I don\'t want','வேண்டாம்'],['Have you eaten?','சாப்பிட்டீங்களா?'],['Very tasty','ரொம்ப ருசியா இருக்கு'],
+  ['I don\'t understand','எனக்கு புரியல'],['Please speak slowly','மெதுவா பேசுங்க'],['I don\'t know Tamil','எனக்கு தமிழ் தெரியாது'],['A little','கொஞ்சம்'],
+  ['What?','என்ன?'],['Where?','எங்கே?'],['When?','எப்போ?'],['Who?','யாரு?'],['Why?','ஏன்?'],
+  ['Come here','இங்கே வாங்க'],['Let\'s go','போகலாம்'],['Stop here','இங்கே நிறுத்துங்க'],['Today','இன்னைக்கு'],['Tomorrow','நாளைக்கு'],['Yesterday','நேத்து'],
+  ['House','வீடு'],['Money','பணம்'],['Hospital','மருத்துவமனை'],['Mother','அம்மா'],['Father','அப்பா'],['Elder brother','அண்ணா'],['Elder sister','அக்கா'],['Sorry','மன்னிக்கவும்']]
+};
 const fkey=s=>(s||'').toLowerCase().replace(/[^a-z]/g,'').replace(/w/g,'v').replace(/([kgcjtdpbsz])h/g,'$1').replace(/aa/g,'a').replace(/ee|ii/g,'i').replace(/oo/g,'u').replace(/(.)\1+/g,'$1');
 const normML=s=>(s||'').normalize('NFC').replace(/[\u200C\u200D?!.,…]/g,'').trim();
 const W={
   dir:store.get('wdir','en'),list:[],undo:null,
   load(){try{this.list=JSON.parse(store.get('words','[]'))||[]}catch(e){this.list=[]}
-    if(store.get('seeded','0')!=='1'){const now=Date.now();this.list=this.list.concat(STARTER.map(([en,ml],i)=>({id:'s'+i,en,ml,t:now-i,s:1})));store.set('seeded','1');this.save()}},
+    this.seed('ml')},
+  seed(lang){
+    const key=lang==='ml'?'seeded':'seeded_'+lang;if(store.get(key,'0')==='1')return;
+    const src=lang==='ml'?STARTER:STARTERS_MORE[lang];if(!src)return;
+    const now=Date.now();this.list=this.list.concat(src.map(([en,ml],i)=>({id:lang+'s'+i,en,ml,lang,t:now-i,s:1})));store.set(key,'1');this.save()},
+  mine(){return this.list.filter(w=>(w.lang||'ml')===cfg.lang)},
   save(){store.set('words',JSON.stringify(this.list))},
   has(ml){const k=normML(ml);return this.list.some(w=>normML(w.ml)===k)},
-  add(en,ml){if(!ml||this.has(ml))return false;this.list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),en:en.trim(),ml:ml.trim(),t:Date.now()});this.save();renderList();return true},
+  add(en,ml){if(!ml||this.has(ml))return false;this.list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),en:en.trim(),ml:ml.trim(),lang:cfg.lang,t:Date.now()});this.save();renderList();return true},
   remove(id){const i=this.list.findIndex(w=>w.id===id);if(i<0)return;this.undo={w:this.list[i],i};this.list.splice(i,1);this.save();renderList();
     wmsg('Deleted. <button id="wundo">Undo</button>',false,true);$('wundo').onclick=()=>{if(this.undo){this.list.splice(this.undo.i,0,this.undo.w);this.undo=null;this.save();renderList();wmsg('')}}},
   find(q){q=q.trim();if(!q)return null;
-    if(this.dir==='en'){const l=q.toLowerCase().replace(/[?!.…]/g,'').trim();return this.list.find(w=>w.en.toLowerCase().replace(/[?!.…]/g,'').trim()===l)||null}
-    const k=fkey(q);return this.list.find(w=>fkey(toManglish(w.ml))===k)||(hasMal(q)?this.list.find(w=>normML(w.ml)===normML(q)):null)||null}
+    if(this.dir==='en'){const l=q.toLowerCase().replace(/[?!.…]/g,'').trim();return this.mine().find(w=>w.en.toLowerCase().replace(/[?!.…]/g,'').trim()===l)||null}
+    const k=fkey(q);return this.mine().find(w=>fkey(romanize(w.ml))===k)||(hasIndic(q)?this.mine().find(w=>normML(w.ml)===normML(q)):null)||null}
 };
 W.load();
 
 function wmsg(h,err,html){const m=$('wmsg');if(html)m.innerHTML=h;else m.textContent=h;m.className=err?'err':''}
 function setDir(d){
   W.dir=d;store.set('wdir',d);
-  $('dirFrom').textContent=d==='en'?'English':'Manglish';$('dirTo').textContent=d==='en'?'Manglish':'English';
-  $('wq').placeholder=d==='en'?'Type English, e.g. "how much is this?"':'Type Manglish, e.g. "ethra roopa"';
+  const L=LANGS[cfg.lang];
+  $('dirFrom').textContent=d==='en'?'English':L.mix;$('dirTo').textContent=d==='en'?L.mix:'English';
+  $('wq').placeholder=d==='en'?'English, e.g. "water"':L.mix+', e.g. "'+L.ex+'"';
   $('wresult').innerHTML='';wmsg('');renderList();
 }
 $('swap').onclick=()=>{const q=$('wq').value;setDir(W.dir==='en'?'man':'en');$('wq').value='';$('wq').focus();if(q)renderList()};
 
 let cur=null;
 function showResult(r){
-  cur=r;const man=toManglish(r.ml),syl=syllables(man);
+  cur=r;const man=romanize(r.ml),syl=syllables(man);
   let h='<div class="wcard"><div class="ml">'+esc(man)+'</div>';
   if(r.typed&&fkey(r.typed)!==fkey(man))h+='<div class="typed">You typed: '+esc(r.typed)+'</div>';
   h+='<div class="syl">Say it: <b>'+esc(syl)+'</b></div>';
@@ -761,16 +922,16 @@ function showResult(r){
   h+='<div class="en">'+esc(r.en)+'</div>';
   const saved=W.has(r.ml);
   h+='<div class="wbtns"><button class="pri" id="wspeak">▶ Hear it</button><button id="wsave"'+(saved?' disabled':'')+'>'+(saved?'Saved':'☆ Save')+'</button></div>';
-  const tp=tips(man,r.ml);
+  const tp=tips(man,r.ml,cfg.lang);
   if(tp.length)h+='<ul class="tips">'+tp.map(([k,v])=>'<li><b>'+esc(k)+'</b>: '+esc(v)+'</li>').join('')+'</ul>';
-  if(r.alts&&r.alts.length)h+='<div class="alts">Not right? Other spellings: '+r.alts.map((a,i)=>'<button data-alt="'+i+'">'+esc(toManglish(a))+'</button>').join('')+'</div>';
+  if(r.alts&&r.alts.length)h+='<div class="alts">Not right? Other spellings: '+r.alts.map((a,i)=>'<button data-alt="'+i+'">'+esc(romanize(a))+'</button>').join('')+'</div>';
   h+='<div class="note">'+(r.from==='library'?'From your saved words.':'Online translation; it can be wrong for single words, so check with a local.')+'</div></div>';
   $('wresult').innerHTML=h;
   $('wspeak').onclick=()=>speak(r.ml);
   $('wsave').onclick=()=>{if(W.add(r.en,r.ml)){$('wsave').textContent='Saved';$('wsave').disabled=true}};
   $('wresult').querySelectorAll('[data-alt]').forEach(b=>b.onclick=async()=>{
     const ml=r.alts[+b.dataset.alt];wmsg('Translating…');
-    try{const en=await mt(ml,'ml','en');wmsg('');showResult({...r,ml,en,alts:r.alts.filter(a=>a!==ml).concat(r.ml)})}catch(e){wmsg(e.message,true)}
+    try{const en=await mt(ml,cfg.lang,'en');wmsg('');showResult({...r,ml,en,alts:r.alts.filter(a=>a!==ml).concat(r.ml)})}catch(e){wmsg(e.message,true)}
   });
 }
 async function lookup(){
@@ -780,13 +941,13 @@ async function lookup(){
   wmsg('Translating…');$('wresult').innerHTML='';
   try{
     if(W.dir==='en'){
-      const ml=await mt(q,'en','ml');
-      if(!hasMal(ml))throw new Error('No Malayalam translation found for that. Try different wording.');
+      const ml=await mt(q,'en',cfg.lang);
+      if(!hasIndic(ml))throw new Error('No '+LANGS[cfg.lang].name+' translation found for that. Try different wording.');
       wmsg('');showResult({en:q,ml,from:'online'});
     }else{
-      const ml0=hasMal(q)?q:null;
+      const ml0=hasIndic(q)?q:null;
       const sc=ml0?{best:ml0,alts:[]}:await toScript(q);
-      const en=await mt(sc.best,'ml','en');
+      const en=await mt(sc.best,cfg.lang,'en');
       wmsg('');showResult({en,ml:sc.best,alts:sc.alts,typed:q,from:'online'});
     }
   }catch(e){wmsg(e.message,true)}
@@ -796,10 +957,10 @@ $('wq').addEventListener('input',()=>renderList());
 
 function renderList(){
   const q=$('wq').value.trim(),ql=q.toLowerCase(),qk=fkey(q);
-  const items=W.list.filter(w=>!q||w.en.toLowerCase().includes(ql)||(qk&&fkey(toManglish(w.ml)).includes(qk))||w.ml.includes(q));
-  $('wcount').textContent='('+W.list.length+')';
+  const mine=W.mine();const items=mine.filter(w=>!q||w.en.toLowerCase().includes(ql)||(qk&&fkey(romanize(w.ml)).includes(qk))||w.ml.includes(q));
+  $('wcount').textContent='('+mine.length+')';
   if(!items.length){$('wlist').innerHTML='<div class="wempty">'+(q?'Nothing saved matches "'+esc(q)+'". Tap Translate to look it up.':'No saved words yet.')+'</div>';return}
-  $('wlist').innerHTML=items.slice(0,300).map(w=>{const man=toManglish(w.ml);
+  $('wlist').innerHTML=items.slice(0,300).map(w=>{const man=romanize(w.ml);
     return '<div class="witem" data-id="'+esc(w.id)+'"><div class="wt"><div class="wm">'+esc(man)+'</div><div class="ws">'+esc(syllables(man))+(cfg.script?' · '+esc(w.ml):'')+'</div><div class="we">'+esc(w.en)+'</div></div>'+
       '<button class="mini" data-act="play" aria-label="Hear it">▶</button><button class="mini" data-act="open" aria-label="Open">Open</button><button class="mini" data-act="del" aria-label="Delete">✕</button></div>'}).join('');
 }
@@ -820,7 +981,7 @@ $('wexport').onclick=()=>{
 $('wimport').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.words;let n=0;
-    for(const w of arr||[]){if(w&&typeof w.ml==='string'&&typeof w.en==='string'&&!W.has(w.ml)){W.list.push({id:String(w.id||Date.now().toString(36)+n),en:w.en,ml:w.ml,t:+w.t||Date.now()});n++}}
+    for(const w of arr||[]){if(w&&typeof w.ml==='string'&&typeof w.en==='string'&&!W.has(w.ml)){W.list.push({id:String(w.id||Date.now().toString(36)+n),en:w.en,ml:w.ml,lang:LANGS[w.lang]?w.lang:'ml',t:+w.t||Date.now()});n++}}
     W.save();renderList();wmsg('Imported '+n+' new words.');
   }catch(err){wmsg('That file is not a Manglish Live word export.',true)}
   e.target.value='';
@@ -828,14 +989,14 @@ $('wimport').onchange=async e=>{
 
 /* speech */
 let mlVoice=null;
-const pickVoice=()=>{try{mlVoice=speechSynthesis.getVoices().find(v=>/^ml/i.test(v.lang))||null}catch(e){}};
+const pickVoice=()=>{try{const p=cfg.lang.toLowerCase();mlVoice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(p))||null}catch(e){}};
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function speak(ml){
   if(!('speechSynthesis' in window)){wmsg('This browser cannot speak text.',true);return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));u.lang='ml-IN';if(mlVoice)u.voice=mlVoice;u.rate=.8;
-    u.onerror=()=>wmsg('Could not play. Your phone may need a Malayalam voice: Settings → Text-to-speech → Google → install Malayalam.',true);
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));u.lang=LANGS[cfg.lang].bcp;if(mlVoice)u.voice=mlVoice;u.rate=.8;
+    u.onerror=()=>wmsg('Could not play. Your phone may need a '+LANGS[cfg.lang].name+' voice: Settings → Text-to-speech → Google → install '+LANGS[cfg.lang].name+'.',true);
     speechSynthesis.speak(u);
-    if(!mlVoice)wmsg('No Malayalam voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → Malayalam).');
+    if(!mlVoice)wmsg('No '+LANGS[cfg.lang].name+' voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → '+LANGS[cfg.lang].name+').');
   }catch(e){wmsg('Could not play audio.',true)}
 }
 
@@ -843,7 +1004,22 @@ function speak(ml){
 function setView(v){document.body.dataset.view=v;$('tabLive').classList.toggle('on',v==='live');$('tabWords').classList.toggle('on',v==='words');store.set('view',v);if(v==='words')renderList()}
 $('tabLive').onclick=()=>setView('live');
 $('tabWords').onclick=()=>setView('words');
-setDir(W.dir);setView(store.get('view','live'));
+function setLang(l,user){
+  if(!LANGS[l])l='ml';
+  const changed=cfg.lang!==l;cfg.lang=l;store.set('lang',l);$('lang').value=l;
+  const L=LANGS[l];
+  document.querySelectorAll('.lname').forEach(e=>e.textContent=L.name);
+  document.querySelectorAll('.lmix').forEach(e=>e.textContent=L.mix);
+  W.seed(l);pickVoice();
+  if(user&&changed){
+    $('wresult').innerHTML='';
+    if(running){stop();setStatus('Switched to '+L.name+'. Tap Start to listen.')}
+    else setStatus('Now listening for '+L.name);
+  }
+  setDir(W.dir);
+}
+$('lang').onchange=e=>setLang(e.target.value,true);
+setLang(cfg.lang,false);setView(store.get('view','live'));
 setSpeak(cfg.speak);
 
 updateMeter();
