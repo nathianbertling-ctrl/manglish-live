@@ -13,6 +13,7 @@
 <style>
 :root{--bg:#0d1b16;--panel:#13261f;--line:#24423a;--ink:#f2f5ef;--dim:#9fb5aa;--accent:#f6b93b;--you:#7fd1ff;--err:#ff7a6b;--live:#4ade80;--size:26px}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
@@ -66,6 +67,26 @@ input[type=text],input[type=password],input[type=number],select{width:100%;font-
 .tabs button.on{background:var(--panel);color:var(--ink)}
 #lang{flex:none;width:auto;height:42px;align-self:flex-end;margin-bottom:4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:600;padding:0 8px}
 body[data-view=words] #status,body[data-view=words] #feed,body[data-view=words] footer,body[data-view=words] #copy,body[data-view=words] #clear{display:none}
+body[data-view=note] #status,body[data-view=note] #feed,body[data-view=note] footer,body[data-view=note] #copy,body[data-view=note] #clear{display:none}
+body:not([data-view=note]) #note{display:none}
+#note{flex:1;overflow-y:auto;padding:12px 14px 40px;background:var(--panel);border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.pick{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--dim)}
+.pick label{display:inline-flex;align-items:center;justify-content:center;height:54px;padding:0 22px;border-radius:14px;background:var(--accent);color:#1d1400;font-weight:700;font-size:17px;cursor:pointer}
+.pick b{color:var(--ink)}
+.nbar{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.nbar .prog{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.nbar .prog i{display:block;height:100%;width:0;background:var(--you)}
+.nbar span{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px;white-space:nowrap}
+#nmsg{font-size:14px;color:var(--dim);min-height:20px;margin-top:8px}
+#nmsg.err{color:var(--err)}
+#nfeed .card{background:var(--bg)}
+.nhist{margin-top:22px}
+.nhist h2{font-size:17px;margin:0 0 6px}
+.nitem{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.nitem .nt{flex:1;cursor:pointer}
+.nitem .nm{color:var(--accent);font-weight:600;overflow-wrap:anywhere}
+.nitem .nd{color:var(--dim);font-size:13px}
+.tabs button{font-size:15px;padding:0 4px}
 body:not([data-view=words]) #words{display:none}
 /* live card save */
 .cardbar{display:flex;justify-content:flex-end;margin-top:6px}
@@ -119,7 +140,7 @@ body:not([data-view=words]) #words{display:none}
   <button class="icon" id="clear">Clear</button>
   <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
 </header>
-<nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabWords">Words</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
+<nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabWords">Words</button><button id="tabNote" aria-label="Voice notes">Voice</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
 <div id="status"><span id="dot"></span><span id="stext">Ready</span></div>
 <main id="feed">
   <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.</div>
@@ -129,6 +150,24 @@ body:not([data-view=words]) #words{display:none}
   <button id="spk" aria-pressed="false" aria-label="Speak English aloud"><b>🔈</b>Speak</button>
   <div id="meter"><b id="mSession">$0.00</b><br><span id="mMonth">month $0.00</span></div>
 </footer>
+
+<section id="note">
+  <div class="pick" id="npick">
+    <label>Open a voice note<input type="file" id="nfile" accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.aac,.wav" hidden></label>
+    <div>Or in WhatsApp: <b>long-press the voice note → Share → Manglish Live</b></div>
+    <div style="font-size:13px">It plays while the <span class="lmix">Manglish</span> and English appear. Costs about the same as live listening (under a cent for a 30-second note).</div>
+  </div>
+  <div class="nbar" id="nbar" hidden>
+    <button class="mini" id="nplay">▶ Listen along</button>
+    <div class="prog"><i id="nprog"></i></div>
+    <span id="ntime">0:00 / 0:00</span>
+    <button class="mini" id="nstop">Stop</button>
+  </div>
+  <div id="nmsg"></div>
+  <div id="nfeed"></div>
+  <div class="btns" id="nacts" hidden style="justify-content:flex-start"><button id="ncopy">Copy all</button><button id="nnew">Open another</button></div>
+  <div class="nhist"><h2>Recent voice notes</h2><div id="nlist"></div></div>
+</section>
 
 <section id="words">
   <div class="dir"><span id="dirFrom">English</span><button class="icon" id="swap" aria-label="Swap direction">⇄</button><span id="dirTo">Manglish</span></div>
@@ -425,7 +464,9 @@ function setStatus(t,err,dot){$('stext').textContent=t;$('status').className=err
 
 function pairs(){
   const part=[];for(const s of streams)for(const t of s.partial)part.push({...t,_p:1});
-  const all=finals.concat(part);
+  return pairsFrom(finals.concat(part));
+}
+function pairsFrom(all){
   const runs=[];let cur=null;
   for(const t of all){
     if(t.text==='<end>'||t.text==='<fin>'){if(runs.length)runs[runs.length-1].ended=true;cur=null;continue}
@@ -666,18 +707,19 @@ function config(withKey){
   if(withKey)c.api_key=cfg.key;
   return c;
 }
-function connect(useLegacy){
+function connect(useLegacy,mk){
+  mk=mk||config;
   return new Promise((res,rej)=>{
     let s;
     try{s=useLegacy?new WebSocket(URL_WS):new WebSocket(URL_WS,['soniox-api-key',cfg.key])}catch(e){return rej(e)}
     s.binaryType='arraybuffer';
-    s.onopen=()=>{s.send(JSON.stringify(config(useLegacy)));res(s)};
+    s.onopen=()=>{s.send(JSON.stringify(mk(useLegacy)));res(s)};
     s.onerror=()=>rej(new Error('connect failed'));
   });
 }
-async function connectAny(){
-  try{return await connect(legacy)}catch(e){
-    const s=await connect(!legacy);legacy=!legacy;store.set('legacy',legacy?'1':'0');return s;
+async function connectAny(mk){
+  try{return await connect(legacy,mk)}catch(e){
+    const s=await connect(!legacy,mk);legacy=!legacy;store.set('legacy',legacy?'1':'0');return s;
   }
 }
 const openSec=()=>streams.reduce((a,s)=>a+(s.t0&&!s.billed?(Date.now()-s.t0)/1000:0),0);
@@ -1063,10 +1105,150 @@ function speakPhone(ml,quiet){
   }catch(e){wmsg('Could not play audio.',true)}
 }
 
-/* tabs */
-function setView(v){document.body.dataset.view=v;$('tabLive').classList.toggle('on',v==='live');$('tabWords').classList.toggle('on',v==='words');store.set('view',v);if(v==='words')renderList()}
+/* ---------- Voice notes (e.g. WhatsApp) ---------- */
+// Soniox expects audio at real-time pace, so the note plays while the text appears.
+const NOTE={tokens:[],partial:[],ws:null,ctx:null,buf:null,pcm:null,src:null,timer:null,t0:0,dur:0,sent:0,done:false,running:false,heard:false,billed:false,cur:null};
+const nmsg=(t,err)=>{$('nmsg').textContent=t;$('nmsg').className=err?'err':''};
+const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function noteConfig(withKey){
+  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],enable_language_identification:true,enable_endpoint_detection:true,
+    translation:{type:'one_way',target_language:'en'}};
+  if(withKey)c.api_key=cfg.key;return c;
+}
+function notePairs(){return pairsFrom(NOTE.tokens.concat(NOTE.partial.map(t=>({...t,_p:1}))))}
+function renderNote(list){
+  const ps=list||notePairs();
+  $('nfeed').innerHTML=ps.map(x=>'<div class="card'+(x.p?' pending':'')+'">'+cardHTML(x).h+'</div>').join('');
+  NOTE.cur=ps;
+}
+$('nfeed').addEventListener('click',e=>{
+  const b=e.target.closest('[data-save],[data-say]');if(!b)return;
+  const i=[...$('nfeed').children].indexOf(b.closest('.card'));const x=(NOTE.cur||[])[i];if(!x)return;
+  const p=cardPair(x);
+  if(b.hasAttribute('data-say')){sayEnglish(p.en,-1,true);return}
+  W.add(p.en,p.ml);b.textContent='Saved';b.classList.add('done');
+});
+function noteBill(){if(NOTE.t0&&!NOTE.billed){NOTE.billed=true;const sec=(Date.now()-NOTE.t0)/1000;sessionSec+=sec;addUsage(sec);updateMeter()}}
+function stopNote(quiet){
+  const wasRunning=NOTE.running;
+  NOTE.running=false;clearInterval(NOTE.timer);NOTE.timer=null;
+  try{NOTE.src&&NOTE.src.stop()}catch(e){}NOTE.src=null;
+  if(NOTE.ws){const w=NOTE.ws;NOTE.ws=null;try{if(w.readyState===1)w.send('')}catch(e){}setTimeout(()=>{try{w.close()}catch(e){}},4000)}
+  noteBill();
+  if(!quiet&&wasRunning){$('nplay').textContent='▶ Play again';$('nacts').hidden=false}
+}
+function listenAlong(offset){
+  if(!NOTE.ctx||!NOTE.buf)return;
+  try{NOTE.src&&NOTE.src.stop()}catch(e){}
+  NOTE.ctx.resume().then(()=>{
+    const s=NOTE.ctx.createBufferSource();s.buffer=NOTE.buf;s.connect(NOTE.ctx.destination);
+    s.start(0,Math.min(Math.max(0,offset||0),NOTE.dur));NOTE.src=s;NOTE.heard=true;
+    s.onended=()=>{if(NOTE.src===s)NOTE.src=null};
+  }).catch(()=>{});
+}
+async function openNote(blob,name,userTap){
+  if(!cfg.key){setView('note');openSettings();nmsg('Add your Soniox API key in ⚙ first, then open the voice note again.',true);return}
+  stopNote(true);setView('note');
+  Object.assign(NOTE,{tokens:[],partial:[],cur:null,done:false,sent:0,t0:0,billed:false,heard:false});
+  $('nfeed').innerHTML='';$('nacts').hidden=true;$('nbar').hidden=true;
+  nmsg('Reading '+(name||'voice note')+'…');
+  try{
+    const ab=await blob.arrayBuffer();
+    NOTE.ctx=NOTE.ctx||new (window.AudioContext||window.webkitAudioContext)();
+    if(userTap)NOTE.ctx.resume().catch(()=>{});
+    NOTE.buf=await NOTE.ctx.decodeAudioData(ab.slice(0));
+  }catch(e){nmsg('This phone could not read that audio file. WhatsApp voice notes (.opus) work in Chrome on Android; on iPhone, try sharing it again.',true);return}
+  NOTE.dur=NOTE.buf.duration;
+  if(NOTE.dur>15*60){nmsg('That recording is over 15 minutes. Please use a shorter one.',true);return}
+  try{
+    const off=new OfflineAudioContext(1,Math.ceil(NOTE.dur*16000),16000);
+    const s=off.createBufferSource();s.buffer=NOTE.buf;s.connect(off.destination);s.start();
+    const r=await off.startRendering();NOTE.pcm=r.getChannelData(0);
+  }catch(e){nmsg('Could not prepare the audio for translation.',true);return}
+  nmsg('Connecting…');
+  let ws;try{ws=await connectAny(noteConfig)}catch(e){nmsg('Could not reach Soniox. Check internet and your API key.',true);return}
+  NOTE.ws=ws;NOTE.running=true;NOTE.t0=Date.now();
+  $('npick').hidden=true;$('nbar').hidden=false;$('nplay').textContent=userTap?'🔇 Mute':'▶ Listen along';
+  ws.onmessage=ev=>{
+    let m;try{m=JSON.parse(ev.data)}catch(e){return}
+    if(m.error_code||m.error_message){nmsg('Soniox: '+(m.error_message||m.error_code),true);stopNote();return}
+    if(m.tokens){NOTE.partial=[];for(const t of m.tokens){if(t.is_final)NOTE.tokens.push(t);else NOTE.partial.push(t)}renderNote()}
+    if(m.finished){NOTE.partial=[];NOTE.done=true;renderNote();finishNote()}
+  };
+  ws.onclose=()=>{if(NOTE.ws===ws){NOTE.ws=null;noteBill();if(!NOTE.done){NOTE.done=true;NOTE.partial=[];renderNote();finishNote()}}};
+  nmsg('Translating as it plays…');
+  if(userTap)listenAlong(0);
+  const start=performance.now(),total=NOTE.pcm.length,CH=1600; // 100 ms chunks
+  NOTE.timer=setInterval(()=>{
+    if(!NOTE.ws||NOTE.ws.readyState!==1)return;
+    const target=Math.min(total,Math.floor((performance.now()-start)/1000*16000)+3200); // stay ~0.2 s ahead
+    while(NOTE.sent<target){const end=Math.min(target,NOTE.sent+CH);NOTE.ws.send(toPCM(NOTE.pcm.subarray(NOTE.sent,end)));NOTE.sent=end}
+    const pos=Math.min(NOTE.dur,(performance.now()-start)/1000);
+    $('nprog').style.width=(pos/NOTE.dur*100)+'%';$('ntime').textContent=fmtT(pos)+' / '+fmtT(NOTE.dur);
+    if(NOTE.sent>=total){clearInterval(NOTE.timer);NOTE.timer=null;try{NOTE.ws.send('')}catch(e){}nmsg('Finishing…')}
+  },100);
+}
+function finishNote(){
+  NOTE.running=false;clearInterval(NOTE.timer);NOTE.timer=null;noteBill();
+  $('nprog').style.width='100%';$('ntime').textContent=fmtT(NOTE.dur)+' / '+fmtT(NOTE.dur);
+  $('nplay').textContent='▶ Play again';$('nacts').hidden=false;
+  const ps=(NOTE.cur||notePairs()).filter(x=>x.o||x.t).map(x=>({o:x.o,t:x.t}));
+  if(!ps.length){nmsg('No speech was found in that recording.',true);return}
+  nmsg('Done. Tap ☆ to save any line to your words.');
+  try{
+    const list=JSON.parse(store.get('notes','[]'))||[];
+    list.unshift({id:Date.now().toString(36),t:Date.now(),dur:Math.round(NOTE.dur),lang:cfg.lang,ps});
+    store.set('notes',JSON.stringify(list.slice(0,30)));
+  }catch(e){}
+  renderNoteList();
+}
+function renderNoteList(){
+  let list=[];try{list=JSON.parse(store.get('notes','[]'))||[]}catch(e){}
+  $('nlist').innerHTML=list.length?list.map(n=>{const first=n.ps.find(x=>hasIndic(x.o)||hasIndic(x.t))||n.ps[0]||{o:'',t:''};const m=hasIndic(first.o)?first.o:first.t;
+    return '<div class="nitem" data-id="'+esc(n.id)+'"><div class="nt"><div class="nm">'+esc(romanize(m||'').slice(0,80))+'</div><div class="nd">'+esc(new Date(n.t).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+' · '+fmtT(n.dur)+' · '+esc((LANGS[n.lang]||LANGS.ml).name)+'</div></div><button class="mini" data-act="del" aria-label="Delete">✕</button></div>'}).join('')
+    :'<div class="wempty">Voice notes you translate are kept here, on this phone.</div>';
+}
+$('nlist').addEventListener('click',e=>{
+  const it=e.target.closest('.nitem');if(!it)return;
+  let list=[];try{list=JSON.parse(store.get('notes','[]'))||[]}catch(err){}
+  if(e.target.closest('[data-act=del]')){store.set('notes',JSON.stringify(list.filter(n=>n.id!==it.dataset.id)));renderNoteList();return}
+  const n=list.find(x=>x.id===it.dataset.id);if(!n)return;
+  stopNote(true);NOTE.buf=null;$('nbar').hidden=true;$('npick').hidden=true;$('nacts').hidden=false;
+  renderNote(n.ps.map(x=>({o:x.o,t:x.t,p:false})));nmsg('Saved voice note from '+new Date(n.t).toLocaleString()+'. (The audio itself is not kept.)');$('note').scrollTop=0;
+});
+$('nfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){unlockAudio();openNote(f,f.name,true)}};
+$('nplay').onclick=()=>{
+  if(!NOTE.buf)return;
+  if(NOTE.running){
+    if(NOTE.src&&NOTE.heard){try{NOTE.src.stop()}catch(e){}NOTE.src=null;NOTE.heard=false;$('nplay').textContent='▶ Listen along';return}
+    listenAlong((Date.now()-NOTE.t0)/1000);$('nplay').textContent='🔇 Mute';return;
+  }
+  listenAlong(0);   // replay only: no new transcription, no cost
+};
+$('nstop').onclick=()=>{stopNote();nmsg('Stopped.')};
+$('ncopy').onclick=async()=>{
+  const ps=NOTE.cur||[];
+  const txt=ps.map(x=>{const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return romanize(m)+(e?'\n'+e:'')}).join('\n\n');
+  try{await navigator.clipboard.writeText(txt);nmsg('Copied')}catch(e){nmsg('Copy not allowed here',true)}
+};
+$('nnew').onclick=()=>{stopNote(true);$('npick').hidden=false;$('nbar').hidden=true;$('nacts').hidden=true;$('nfeed').innerHTML='';nmsg('');$('nfile').click()};
+// A voice note shared from WhatsApp arrives through the service worker
+async function takeSharedNote(){
+  try{
+    if(new URLSearchParams(location.search).get('share')!=='note')return;
+    history.replaceState(null,'',location.pathname);
+    const c=await caches.open('ml-share');const r=await c.match('shared-audio');
+    if(!r){setView('note');nmsg('The shared voice note did not come through. Try sharing it again.',true);return}
+    const name=decodeURIComponent(r.headers.get('x-name')||'voice note');const blob=await r.blob();await c.delete('shared-audio');
+    openNote(blob,name,false);
+  }catch(e){}
+}
+
+/* tabs (views) */
+function setView(v){if(!['live','words','note'].includes(v))v='live';document.body.dataset.view=v;$('tabLive').classList.toggle('on',v==='live');$('tabWords').classList.toggle('on',v==='words');$('tabNote').classList.toggle('on',v==='note');store.set('view',v);if(v==='words')renderList();if(v==='note')renderNoteList()}
 $('tabLive').onclick=()=>setView('live');
 $('tabWords').onclick=()=>setView('words');
+$('tabNote').onclick=()=>setView('note');
 function setLang(l,user){
   if(!LANGS[l])l='ml';
   const changed=cfg.lang!==l;cfg.lang=l;store.set('lang',l);$('lang').value=l;
@@ -1083,6 +1265,7 @@ function setLang(l,user){
 }
 $('lang').onchange=e=>setLang(e.target.value,true);
 setLang(cfg.lang,false);setView(store.get('view','live'));
+takeSharedNote();
 setSpeak(cfg.speak);
 
 updateMeter();
