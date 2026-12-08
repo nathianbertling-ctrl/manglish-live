@@ -826,7 +826,7 @@ function decodeHTML(t){const ta=document.createElement('textarea');ta.innerHTML=
 function pickTranslations(j,to){
   const ok=t=>t&&!/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)&&(to==='en'?!hasIndic(t):hasIndic(t));
   const score=m=>(+m.quality||0)+Math.min(10,+m['usage-count']||0)*2+(/wikipedia|matecat|mt!|google|microsoft|deepl/i.test(m['created-by']||'')?15:0)-(/public web/i.test(m['created-by']||'')?10:0);
-  const ms=(j.matches||[]).filter(m=>+m.match>=0.95).map(m=>({t:decodeHTML(m.translation||'').trim(),s:score(m),web:/public web/i.test(m['created-by']||'')})).filter(m=>ok(m.t)).sort((a,b)=>b.s-a.s);
+  const ms=(j.matches||[]).filter(m=>+m.match>=0.95).map(m=>({t:decodeHTML(m.translation||'').trim().replace(/\s*[:;,]+$/,''),s:score(m),web:/public web/i.test(m['created-by']||'')})).filter(m=>ok(m.t)).sort((a,b)=>b.s-a.s);
   const seen=new Set(),list=[];
   for(const m of ms){const k=m.t.toLowerCase().replace(/[.!?]+$/,'');if(seen.has(k))continue;
     if(list.length&&(m.web||m.s<ms[0].s-10))continue; // only show close, trustworthy runners-up
