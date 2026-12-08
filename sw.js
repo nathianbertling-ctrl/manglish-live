@@ -1,7 +1,7 @@
 // Keeps the app shell and phrasebook available offline. Tries the network first so updates show up straight away,
 // but falls back to the saved copy after a few seconds when the signal is weak (buses, hill stations).
-// Also receives voice notes shared from other apps (e.g. WhatsApp → Share → Manglish Live).
-const CACHE = 'manglish-live-v12';
+// Also receives voice notes and text messages shared from other apps (e.g. WhatsApp → Share → Manglish Live).
+const CACHE = 'manglish-live-v13';
 const SHARE = 'ml-share';
 const AUDIO = 'ml-audio'; // phrase audio saved by the app; kept across updates
 const FILES = ['./', './index.html', './phrases.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
@@ -28,6 +28,14 @@ async function receiveShare(request) {
       await c.put('shared-audio', new Response(file, {
         headers: { 'content-type': file.type || 'audio/ogg', 'x-name': encodeURIComponent(file.name || 'voice note') }
       }));
+    } else {
+      // a text message: read it in the Reply tab
+      const text = ['text', 'title'].map(k => form.get(k)).find(v => typeof v === 'string' && v.trim());
+      if (text) {
+        const c = await caches.open(SHARE);
+        await c.put('shared-text', new Response(text, { headers: { 'content-type': 'text/plain;charset=utf-8' } }));
+        return Response.redirect(new URL('./?share=text', self.registration.scope).href, 303);
+      }
     }
   } catch (err) { /* the app shows a "try again" message if nothing arrived */ }
   return Response.redirect(new URL('./?share=note', self.registration.scope).href, 303);

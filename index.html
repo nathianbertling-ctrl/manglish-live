@@ -107,6 +107,32 @@ body:not([data-view=reply]) #reply{display:none}
 .chips button{flex:none;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--dim);font-size:14px;white-space:nowrap}
 .chips button.on{background:var(--accent);color:#1d1400;border-color:var(--accent);font-weight:700}
 #plist .witem .wt{cursor:pointer}
+#rpaste{width:100%;height:48px;border-radius:12px;border:1px dashed var(--you);background:rgba(127,209,255,.06);color:var(--you);font-size:15px;font-weight:600;margin-bottom:10px}
+#rin .incard{border-color:var(--you);margin:0 0 10px}
+#rin .incard .ml{color:var(--you)}
+.inhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dim{color:var(--dim)}
+.sendrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.sendrow button{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px}
+.sendrow .wa{background:#1f7a4d;border-color:#1f7a4d;color:#fff;font-weight:700}
+.sendrow select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;padding:0 8px;flex:1;min-width:120px}
+#hist{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.hhead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.hhead h2{flex:1;font-size:17px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hBody{flex:1;overflow-y:auto;padding:12px 14px 40px;-webkit-overflow-scrolling:touch}
+.hitem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:12px;margin-bottom:8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.hwhen{font-weight:700;font-size:15px}.hwhen i{font-style:normal;color:var(--live);font-size:12px;border:1px solid var(--live);border-radius:6px;padding:0 5px;margin-left:6px}
+.hprev{color:var(--accent);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hmeta{color:var(--dim);font-size:13px}
+.htools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.htools button{height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px}
+.htools button.danger{border-color:var(--err);color:var(--err)}
+.hline{padding:10px 0;border-bottom:1px solid var(--line)}
+.hline .hm{color:var(--accent);font-size:calc(var(--size)*.8);font-weight:600;overflow-wrap:anywhere}
+.hline .hs{color:var(--dim);font-size:14px}
+.hline .he{font-size:17px;overflow-wrap:anywhere}
+.hline.you .hwho{color:var(--you);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+.hline.you .hm{color:var(--you);font-size:calc(var(--size)*.65)}
 #pdlmsg button{background:none;border:0;color:var(--you);font-size:14px;text-decoration:underline;padding:0 4px}
 #show{position:fixed;inset:0;z-index:50;background:#fffdf5;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
 #show .shbox{max-width:900px}
@@ -163,6 +189,7 @@ body:not([data-view=reply]) #reply{display:none}
   <h1>Manglish <span>Live</span></h1>
   <button class="icon" id="smaller" aria-label="Smaller text">A−</button>
   <button class="icon" id="bigger" aria-label="Bigger text">A+</button>
+  <button class="icon" id="histBtn" aria-label="Saved conversations">🕘</button>
   <button class="icon" id="copy">Copy</button>
   <button class="icon" id="clear">Clear</button>
   <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
@@ -170,13 +197,18 @@ body:not([data-view=reply]) #reply{display:none}
 <nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabReply">Reply</button><button id="tabWords">Words</button><button id="tabNote" aria-label="Voice notes">Voice</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
 <div id="status"><span id="dot"></span><span id="stext">Ready</span></div>
 <main id="feed">
-  <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.</div>
+  <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.<br><br>Every conversation is saved on your phone as you go. Tap <b>🕘</b> at the top to see past ones.</div>
 </main>
 <footer>
   <button id="go">Start listening</button>
   <button id="spk" aria-pressed="false" aria-label="Speak English aloud"><b>🔈</b>Speak</button>
   <div id="meter"><b id="mSession">$0.00</b><br><span id="mMonth">month $0.00</span></div>
 </footer>
+
+<div id="hist" hidden>
+  <div class="hhead"><button class="icon" id="hBack" aria-label="Back" hidden>‹</button><h2 id="hTitle">Saved conversations</h2><button class="icon" id="hClose" aria-label="Close">✕</button></div>
+  <div id="hBody"></div>
+</div>
 
 <section id="note">
   <div class="pick" id="npick">
@@ -197,10 +229,12 @@ body:not([data-view=reply]) #reply{display:none}
 </section>
 
 <section id="reply">
+  <button type="button" id="rpaste">📋 Paste a WhatsApp message to read it</button>
+  <div id="rin"></div>
   <form id="rform" class="rform"><textarea id="rq" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="true" enterkeyhint="go" placeholder="What do you want to say? (in English)"></textarea>
     <div class="rbtns"><button type="button" id="rmic">🎤 Speak English</button><button type="submit" id="rgo">Translate</button></div></form>
   <div id="rmsg"></div>
-  <div id="rresult"><div class="note">Type or say it in English. You'll get the <span class="lmix">Manglish</span> to say, can play it aloud, or show them the <span class="lname">Malayalam</span> on screen. The phrasebook below works with no signal.</div></div>
+  <div id="rresult"><div class="note">Type or say it in English. You'll get the <span class="lmix">Manglish</span> to say, can play it aloud, show them the <span class="lname">Malayalam</span> on screen, or send it on WhatsApp. Got a message you can't read? Copy it in WhatsApp, then tap 📋 above. The phrasebook below works with no signal.</div></div>
   <div class="libhead"><h2>Phrasebook <span id="pcount"></span></h2><div class="libtools"><button class="icon" id="pdl">⬇ Voices</button></div></div>
   <div id="pdlmsg" class="note"></div>
   <div class="chips" id="pcats"></div>
@@ -548,6 +582,7 @@ feed.addEventListener('click',e=>{
 });
 function render(force){
   const ps=pairs();
+  if(finals.length>convFrom)convSoon();
   $('empty').style.display=ps.length?'none':'';
   const nearBottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<120;
   for(let i=0;i<ps.length;i++){
@@ -560,11 +595,94 @@ function render(force){
   if(nearBottom)feed.scrollTop=feed.scrollHeight;
   trySpeak(ps);
 }
-$('clear').onclick=()=>{finals=[];for(const s of streams)s.partial=[];spokeUpTo=0;lastSig='';sayQ.length=0;try{speechSynthesis.cancel();player.pause()}catch(e){}render(true)};
+$('clear').onclick=()=>{convNew();finals=[];convFrom=0;for(const s of streams)s.partial=[];spokeUpTo=0;lastSig='';sayQ.length=0;try{speechSynthesis.cancel();player.pause()}catch(e){}render(true)};
 $('copy').onclick=async()=>{
   const txt=pairs().map(x=>{const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return romanize(m)+(cfg.script&&hasIndic(m)?'\n'+m:'')+(e?'\n'+e:'')}).join('\n\n');
   try{await navigator.clipboard.writeText(txt);setStatus('Copied')}catch(e){setStatus('Copy not allowed here',true)}
 };
+
+/* ---------- Saved conversations ---------- */
+// Every Live conversation is saved on the phone as it happens, so closing the app never loses it.
+const CONV_KEY='ml_convos';
+let convId=null,convStart=0,convFrom=0,convTimer=null,histOpen=null,histDel=null;
+const convAll=()=>{try{return JSON.parse(localStorage.getItem(CONV_KEY)||'[]')}catch(e){return []}};
+function convSet(list){for(;;){try{localStorage.setItem(CONV_KEY,JSON.stringify(list));return true}catch(e){if(list.length<=1)return false;list.pop()}}} // newest first; oldest dropped if the phone runs out of room
+function convPairs(){
+  return pairsFrom(finals.slice(convFrom)).map(x=>{
+    const ind=hasIndic(x.o),m=ind?x.o:(hasIndic(x.t)?x.t:''),e=ind?(x.t||''):(x.o||'');
+    return {m,e,you:!ind&&!!x.o}; // an English original is you talking (conversation mode)
+  }).filter(p=>p.m||p.e);
+}
+function convSave(){
+  clearTimeout(convTimer);convTimer=null;
+  const ps=convPairs();if(!ps.length)return;
+  if(!convId){convId='c'+Date.now();convStart=Date.now()}
+  const list=convAll().filter(c=>c.id!==convId);
+  list.unshift({id:convId,t:convStart,end:Date.now(),lang:cfg.lang,ps});
+  convSet(list.slice(0,100));
+  if(histOpen==='list')renderHist();
+}
+const convSoon=()=>{if(!convTimer)convTimer=setTimeout(convSave,1500)};
+function convNew(){convSave();convId=null;convFrom=finals.length}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)convSave()});
+window.addEventListener('pagehide',convSave);
+
+const fmtWhen=c=>{const o={weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'};
+  try{return new Date(c.t).toLocaleString('en-AU',o)}catch(e){return new Date(c.t).toString().slice(0,21)}};
+const fmtLen=c=>{const m=Math.round(((c.end||c.t)-c.t)/60000);return m<1?'under a minute':m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+function convText(c){
+  const L=LANGS[c.lang]||LANGS.ml;
+  let s='Manglish Live: '+L.name+' conversation\n'+fmtWhen(c)+' ('+fmtLen(c)+')\n';
+  for(const p of c.ps){
+    s+='\n';
+    if(p.you)s+='You: '+p.e+(p.m?'\n'+romanize(p.m)+'\n'+p.m:'')+'\n';
+    else s+=(p.m?romanize(p.m)+'\n'+p.m+'\n':'')+(p.e?p.e+'\n':'');
+  }
+  return s;
+}
+const hmsg=(t,err)=>{const m=$('hmsg');if(m){m.textContent=t;m.className='note'+(err?' err':'')}};
+function renderHist(){
+  histOpen='list';$('hTitle').textContent='Saved conversations';$('hBack').hidden=true;
+  const list=convAll();
+  if(!list.length){$('hBody').innerHTML='<div class="wempty">Nothing saved yet. Conversations from the Live tab are saved here automatically.</div>';return}
+  $('hBody').innerHTML='<div class="note" style="margin-bottom:8px">Saved on this phone automatically. Tap one to read, copy or share it.</div>'+list.map(c=>{
+    const L=LANGS[c.lang]||LANGS.ml,first=c.ps.find(p=>p.m)||c.ps[0]||{};
+    return '<button class="hitem" data-cid="'+esc(c.id)+'"><span class="hwhen">'+esc(fmtWhen(c))+(c.id===convId?' <i>now</i>':'')+'</span>'+
+      '<span class="hprev">'+esc(first.m?romanize(first.m):first.e||'')+'</span><span class="hmeta">'+esc(L.name)+' · '+c.ps.length+(c.ps.length===1?' line · ':' lines · ')+esc(fmtLen(c))+'</span></button>'}).join('');
+}
+function openConv(id){
+  const c=convAll().find(x=>x.id===id);if(!c){renderHist();return}
+  histOpen=id;histDel=null;$('hTitle').textContent=fmtWhen(c);$('hBack').hidden=false;
+  let h='<div class="htools"><button id="hcopy">Copy</button><button id="hshare">Share</button><button id="hfile">Save file</button><button id="hdel">Delete</button></div><div id="hmsg" class="note"></div><div class="hlines">';
+  for(const p of c.ps){
+    h+='<div class="hline'+(p.you?' you':'')+'">'+(p.you?'<div class="hwho">You</div><div class="he">'+esc(p.e)+'</div>'+(p.m?'<div class="hm">'+esc(romanize(p.m))+'</div>':''):
+      (p.m?'<div class="hm">'+esc(romanize(p.m))+'</div>'+(cfg.script?'<div class="hs">'+esc(p.m)+'</div>':''):'')+(p.e?'<div class="he">'+esc(p.e)+'</div>':''))+'</div>';
+  }
+  $('hBody').innerHTML=h+'</div>';$('hBody').scrollTop=0;
+  $('hcopy').onclick=async()=>{try{await navigator.clipboard.writeText(convText(c));hmsg('Copied. Paste it into WhatsApp, Keep or an email.')}catch(e){hmsg('This phone wouldn\'t let me copy. Try Share instead.',true)}};
+  $('hshare').onclick=async()=>{
+    const text=convText(c);
+    if(navigator.share){try{await navigator.share({title:'Manglish Live conversation',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(text);hmsg('Sharing isn\'t available here, so it was copied instead.')}catch(e){hmsg('Sharing isn\'t available here. Try Save file.',true)}
+  };
+  $('hfile').onclick=()=>{
+    const d=new Date(c.t),p=n=>String(n).padStart(2,'0');
+    const name='Manglish conversation '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+p(d.getMinutes())+'.txt';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([convText(c)],{type:'text/plain;charset=utf-8'}));a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    window.__lastFile=name;hmsg('Saved to your Downloads as "'+name+'".');
+  };
+  $('hdel').onclick=()=>{
+    if(histDel!==c.id){histDel=c.id;$('hdel').textContent='Tap again to delete';$('hdel').classList.add('danger');return}
+    convSet(convAll().filter(x=>x.id!==c.id));if(c.id===convId){convId=null;convFrom=finals.length}renderHist();
+  };
+}
+function openHist(){convSave();$('hist').hidden=false;renderHist()}
+function closeHist(){$('hist').hidden=true;histOpen=null}
+$('histBtn').onclick=openHist;
+$('hClose').onclick=closeHist;
+$('hBack').onclick=renderHist;
+$('hBody').addEventListener('click',e=>{const b=e.target.closest('[data-cid]');if(b)openConv(b.dataset.cid)});
 
 /* ---------- spoken English (for earbuds) ---------- */
 // When a Malayalam sentence finishes, read its English translation aloud with the phone's own voice (free, on-device).
@@ -1213,8 +1331,9 @@ function showReply(r){
   h+='<div class="wbtns"><button class="pri" id="rplay">▶ Play</button><button id="rslow">🐢 Slow</button><button id="rshow">Show them</button><button id="rsave"'+(saved?' disabled':'')+'>'+(saved?'Saved':'☆ Save')+'</button></div>';
   if(r.others&&r.others.length)h+='<div class="alts">Also said: <b>'+esc(r.others.map(o=>hasIndic(o)?romanize(o):o).join(', '))+'</b></div>';
   const src={phrasebook:'From the offline phrasebook.',library:'From your saved words.',soniox:'Translated from what you said. Check anything important with a local.',online:'Online translation; it can be wrong, so check anything important with a local.'}[r.from]||'';
+  h+=sendRowHTML();
   h+='<div class="note">'+src+'</div></div>';
-  $('rresult').innerHTML=h;
+  $('rresult').innerHTML=h;wireSend(r);
   $('rplay').onclick=()=>speak(r.ml,{msg:rmsg});
   $('rslow').onclick=()=>speak(r.ml,{msg:rmsg,slow:true});
   $('rshow').onclick=()=>openShow(r);
@@ -1523,6 +1642,125 @@ async function takeSharedNote(){
   }catch(e){}
 }
 
+/* ---------- Messages from WhatsApp: read them, then reply ---------- */
+const EN_COMMON=new Set(('the a an is are was were be been am i you he she it we they me my your his her our their this that these those to of in on at for with from by and or but not no yes ok okay '+
+  'what where when why how who which can could will would shall should do does did have has had get got go going come coming came see saw call called tell told say said know think want need like love '+
+  'please thanks thank sorry hello hi bye good morning night evening afternoon today tomorrow yesterday now later soon time home house reached reach here there all any some much many more very just '+
+  'also too well fine sure done back let lets take give make send sent message phone number money food eat ate dinner lunch breakfast happy birthday merry christmas new year miss u ur r dear').split(' '));
+function looksEnglish(s){
+  const w=s.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean);
+  return w.length>0&&w.filter(x=>EN_COMMON.has(x.replace(/'.*$/,''))).length/w.length>=.5;
+}
+const SCRIPT_LANG=[['ml',/[ഀ-ൿ]/],['ta',/[஀-௿]/],['te',/[ఀ-౿]/],['hi',/[ऀ-ॿ]/]];
+const langOf=s=>(SCRIPT_LANG.find(([,re])=>re.test(s))||[cfg.lang])[0];
+// Copied WhatsApp messages can start with "[10:45 am, 08/12/2026] Ammachi: " (several copied at once)
+// or "08/12/2026, 10:45 - Ammachi: " (exported chats). Keep who said it, drop the date.
+const WA_HEAD=[/^\[([^\]]*\d{1,2}[:.]\d{2}[^\]]*)\]\s*([^:\n]{1,40}):\s?(.*)$/,
+  /^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4},?\s+\d{1,2}[:.]\d{2}\s*(?:[ap]\.?\s?m\.?)?\s*-\s*([^:\n]{1,40}):\s?(.*)$/i];
+function splitShared(raw){
+  const out=[];
+  for(const ln of (raw||'').replace(/\r/g,'').split('\n')){
+    let m=ln.match(WA_HEAD[0]),who,t;
+    if(m){who=m[2];t=m[3]}else if((m=ln.match(WA_HEAD[1]))){who=m[1];t=m[2]}
+    if(who!==undefined)out.push({who:who.trim(),t});
+    else if(out.length)out[out.length-1].t+='\n'+ln;
+    else out.push({who:'',t:ln});
+  }
+  return out.map(x=>({who:x.who,t:x.t.trim()})).filter(x=>x.t&&!/^(<media omitted>|this message was deleted|you deleted this message)$/i.test(x.t)).slice(-12);
+}
+// Manglish → script, word by word, keeping punctuation where it was
+async function manglishToScript(t){
+  const parts=t.split(/(\s+)/);
+  const res=await Promise.all(parts.map(async p=>{
+    if(!p.trim())return p;const m=p.match(/^([^a-z]*)([a-z]+)([^a-z]*)$/i);if(!m)return p;
+    return m[1]+(await gtxWord(m[2].toLowerCase()))[0]+m[3];
+  }));
+  return res.join('');
+}
+async function readMsg(t){
+  if(hasIndic(t)){
+    const l=langOf(t),r={kind:'script',ml:t,man:romanize(t),lang:l};
+    const ph=l===cfg.lang&&pbList().find(p=>normML(p.n)===normML(t));if(ph)return {...r,man:ph.man,en:ph.en,from:'phrasebook'};
+    const lib=W.list.find(w=>normML(w.ml)===normML(t));if(lib)return {...r,en:lib.en,from:'library'};
+    if(navigator.onLine===false)return {...r,from:'offline'};
+    try{return {...r,en:(await mtAll(t,l,'en')).best,from:'online'}}catch(e){return {...r,err:e.message}}
+  }
+  if(looksEnglish(t))return {kind:'english',en:t};
+  const r={kind:'manglish',man:t,lang:cfg.lang}; // Malayalam (or Tamil…) typed in English letters
+  const k=fkey(t),ph=pbList().find(p=>fkey(p.man)===k);if(ph)return {...r,ml:ph.n,en:ph.en,from:'phrasebook'};
+  const lib=W.mine().find(w=>fkey(romanize(w.ml))===k);if(lib)return {...r,ml:lib.ml,en:lib.en,from:'library'};
+  if(navigator.onLine===false)return {...r,from:'offline'};
+  try{const ml=await manglishToScript(t);return {...r,ml,en:(await mtAll(ml,cfg.lang,'en')).best,from:'online'}}catch(e){return {...r,err:e.message}}
+}
+const IN={items:[]};
+function inCard(x,i){
+  const who=x.who?esc(x.who)+' said':'They said';
+  if(x.kind==='english')return '<div class="wcard incard" data-in="'+i+'"><div class="rlbl">'+who+'</div><div class="en">'+esc(x.en)+'</div><div class="wbtns"><button class="pri" data-inact="reply">Reply</button></div><div class="note">Already in English.</div></div>';
+  let h='<div class="wcard incard" data-in="'+i+'"><div class="rlbl">'+who+'</div><div class="ml">'+esc(x.man)+'</div>';
+  if(x.ml)h+='<div class="script">'+esc(x.ml)+'</div>';
+  h+='<div class="en">'+(x.pending?'<span class="dim">Translating…</span>':esc(x.en||''))+'</div>';
+  if(!x.pending){
+    const L=LANGS[x.lang]||LANGS[cfg.lang];
+    const note=x.err?esc(x.err):x.from==='offline'?'No internet: the English meaning needs a connection (phrasebook phrases work offline).':x.from==='phrasebook'?'From the offline phrasebook.':
+      x.from==='library'?'From your saved words.':x.kind==='manglish'?'Read as '+L.mix+' (typed in English letters). Online translation, so it can be a little off.':'Online translation; chatty messages can come out a little off.';
+    h+='<div class="wbtns">'+(x.ml?'<button data-inact="play">▶ Hear it</button>':'')+(x.ml&&x.en?'<button data-inact="save"'+(W.has(x.ml)?' disabled>Saved':'>☆ Save')+'</button>':'')+'<button class="pri" data-inact="reply">Reply</button></div><div class="note">'+note+'</div>';
+  }
+  return h+'</div>';
+}
+function renderIn(){
+  $('rin').innerHTML=IN.items.length?'<div class="inhead"><b>'+(IN.items.length>1?IN.items.length+' messages':'Message')+'</b><button class="mini" id="inclr">✕ Clear</button></div>'+IN.items.map(inCard).join(''):'';
+  if($('inclr'))$('inclr').onclick=()=>{IN.items=[];renderIn()};
+}
+async function readIncoming(raw){
+  setView('reply');rmsg('');
+  const msgs=splitShared(raw);
+  if(!msgs.length){rmsg('There was no text in that message.',true);return}
+  // a single English message is more likely something you want to say: translate it as a reply
+  if(msgs.length===1&&!hasIndic(msgs[0].t)&&looksEnglish(msgs[0].t)){IN.items=[];renderIn();$('rq').value=msgs[0].t;renderPhrases();replyTyped();return}
+  const first=msgs.find(m=>hasIndic(m.t));
+  if(first){const l=langOf(first.t);if(l!==cfg.lang&&LANGS[l]){setLang(l,false);rmsg('Switched to '+LANGS[l].name+' for this message.')}}
+  IN.items=msgs.map(m=>({who:m.who,kind:hasIndic(m.t)?'script':'manglish',man:hasIndic(m.t)?romanize(m.t):m.t,ml:hasIndic(m.t)?m.t:'',pending:true}));
+  renderIn();$('reply').scrollTop=0;
+  await Promise.all(msgs.map(async(m,i)=>{const r=await readMsg(m.t);IN.items[i]={who:m.who,...r};renderIn()}));
+}
+$('rin').addEventListener('click',e=>{
+  const b=e.target.closest('[data-inact]');if(!b)return;
+  const x=IN.items[+b.closest('[data-in]').dataset.in];if(!x)return;
+  if(b.dataset.inact==='play')speak(x.ml,{msg:rmsg});
+  else if(b.dataset.inact==='save'){if(W.add(x.en,x.ml)){b.textContent='Saved';b.disabled=true}}
+  else{$('rq').value='';renderPhrases();$('rresult').innerHTML='';$('rq').focus();$('rform').scrollIntoView({block:'start'});rmsg('Type or say your reply in English, then tap Send on WhatsApp.')}
+});
+$('rpaste').onclick=async()=>{
+  let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  if(t&&t.trim()){readIncoming(t);return}
+  const v=$('rq').value.trim();   // clipboard blocked: paste into the box, then tap again
+  if(v){$('rq').value='';renderPhrases();readIncoming(v);return}
+  rmsg('In WhatsApp, long-press the message → Copy. Then come back and tap 📋 Paste message. (If your phone blocks that, paste it into the box below and tap 📋 again.)',true);
+};
+async function takeSharedText(){
+  try{
+    if(new URLSearchParams(location.search).get('share')!=='text')return;
+    history.replaceState(null,'',location.pathname);
+    const c=await caches.open('ml-share'),r=await c.match('shared-text');
+    if(!r){setView('reply');rmsg('The shared message did not come through. Copy it in WhatsApp and tap 📋 Paste message.',true);return}
+    const t=await r.text();await c.delete('shared-text');readIncoming(t);
+  }catch(e){}
+}
+
+/* sending a reply back to WhatsApp */
+const sendText=r=>{const m=store.get('sendas','script'),man=r.man||romanize(r.ml);return m==='man'?man:m==='both'?r.ml+'\n('+man+')':r.ml};
+function sendRowHTML(){
+  const L=LANGS[cfg.lang];
+  return '<div class="sendrow"><button class="wa" id="rwa">Send on WhatsApp</button><button id="rcopy">Copy</button>'+
+    '<select id="rsendas" aria-label="Send as"><option value="script">as '+esc(L.name)+'</option><option value="man">as '+esc(L.mix)+'</option><option value="both">as both</option></select></div>';
+}
+function wireSend(r){
+  $('rsendas').value=store.get('sendas','script');
+  $('rsendas').onchange=e=>store.set('sendas',e.target.value);
+  $('rwa').onclick=()=>{const u='https://wa.me/?text='+encodeURIComponent(sendText(r));window.__lastSend=u;window.open(u,'_blank','noopener')};
+  $('rcopy').onclick=async()=>{try{await navigator.clipboard.writeText(sendText(r));rmsg('Copied. Paste it into WhatsApp.')}catch(e){rmsg('This phone wouldn\'t let me copy. Use Send on WhatsApp instead.',true)}};
+}
+
 /* tabs (views) */
 function setView(v){if(!['live','reply','words','note'].includes(v))v='live';document.body.dataset.view=v;$('tabLive').classList.toggle('on',v==='live');$('tabReply').classList.toggle('on',v==='reply');if(v==='reply')renderPhrases();if(v!=='reply')stopMic(true);$('tabWords').classList.toggle('on',v==='words');$('tabNote').classList.toggle('on',v==='note');store.set('view',v);if(v==='words')renderList();if(v==='note')renderNoteList()}
 $('tabLive').onclick=()=>setView('live');
@@ -1537,6 +1775,7 @@ function setLang(l,user){
   document.querySelectorAll('.lmix').forEach(e=>e.textContent=L.mix);
   W.seed(l);pickVoice();
   if(user&&changed){
+    convNew();
     $('wresult').innerHTML='';$('rresult').innerHTML='';rmsg('');stopMic(true);pcat='basics';
     if(running){stop();setStatus('Switched to '+L.name+'. Tap Start to listen.')}
     else setStatus('Now listening for '+L.name);
@@ -1546,7 +1785,7 @@ function setLang(l,user){
 }
 $('lang').onchange=e=>setLang(e.target.value,true);
 setLang(cfg.lang,false);setView(store.get('view','live'));
-takeSharedNote();
+takeSharedNote();takeSharedText();
 setSpeak(cfg.speak);
 
 updateMeter();
