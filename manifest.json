@@ -22,7 +22,7 @@
       "title": "title",
       "text": "text",
       "files": [
-        { "name": "audio", "accept": ["audio/*", "audio/ogg", "audio/opus", "audio/mpeg", "audio/mp4", ".opus", ".ogg", ".oga", ".m4a", ".mp3", ".aac", ".wav"] }
+        { "name": "audio", "accept": ["audio/*","image/*", "audio/ogg", "audio/opus", "audio/mpeg", "audio/mp4", ".opus", ".ogg", ".oga", ".m4a", ".mp3", ".aac", ".wav"] }
       ]
     }
   }
