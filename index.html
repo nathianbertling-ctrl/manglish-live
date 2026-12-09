@@ -304,8 +304,8 @@ body:not([data-view=reply]) #reply{display:none}
 
   <label for="mode">Mode</label>
   <select id="mode">
-    <option value="one_way">Listen: translate into English</option>
-    <option value="two_way">Conversation: also show what I say (English) in the other language</option>
+    <option value="one_way">Listen only: just translate into English</option>
+    <option value="two_way">Both ways: English also shown in <span class="lname">Malayalam</span> (recommended)</option>
   </select>
 
   <div class="row"><input type="checkbox" id="vad"><label for="vad">Auto-pause when quiet (saves money)</label></div>
@@ -536,7 +536,7 @@ window.romanize=romanize;
 /* ---------- settings & usage ---------- */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('ml_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ml_'+k,String(v))}catch(e){}}};
-const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store.get('script3','1')==='1',man:store.get('showman','1')==='1',en:store.get('showen','1')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
+const cfg={key:store.get('key',''),mode:store.get('mode2','two_way'),script:store.get('script3','1')==='1',man:store.get('showman','1')==='1',en:store.get('showen','1')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
   vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian'),lang:LANGS[store.get('lang','ml')]?store.get('lang','ml'):'ml',wengine:store.get('wengine','phone')};
 const wvoiceOf=l=>store.get('wvoice_'+l,'Adrian');
 // With the phone's call-style mic processing on, Android switches to "call mode" and plays sound from the phone
@@ -576,7 +576,7 @@ $('saveSet').onclick=()=>{
   cfg.vad=$('vad').checked;cfg.sens=$('sens').value;cfg.hang=Math.max(2,Math.min(30,+$('hang').value||6));
   cfg.budget=Math.max(1,+$('budget').value||50);cfg.rate=Math.max(0,+$('rate').value||0.18);
   cfg.email=$('email').value.trim();cfg.srate=$('srate').value;cfg.duck=$('duck').checked;const budsWas=store.get('buds','0');store.set('buds',$('buds').checked?'1':'0');store.set('srate',cfg.srate);store.set('duck',cfg.duck?'1':'0');cfg.wengine=$('wengine').value;store.set('wengine',cfg.wengine);store.set('wvoice_'+cfg.lang,$('wvoice').value.trim()||'Adrian');readVoiceForm();store.set('vengine',cfg.vengine);store.set('pvoice',cfg.pvoice);store.set('svoice',cfg.svoice);pickEn();
-  for(const k of ['key','mode','model','sens','hang','budget','rate','email'])store.set(k,cfg[k]);
+  store.set('mode2',cfg.mode);for(const k of ['key','model','sens','hang','budget','rate','email'])store.set(k,cfg[k]);
   store.set('script3',cfg.script?'1':'0');store.set('showman',cfg.man?'1':'0');store.set('showen',cfg.en?'1':'0');store.set('vad',cfg.vad?'1':'0');
   $('settings').close();render(true);updateMeter();
   if(running&&budsWas!==store.get('buds','0')){stop();setTimeout(start,300)} // reopen the mic with the new setting
