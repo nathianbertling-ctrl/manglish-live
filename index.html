@@ -37,6 +37,8 @@ header h1{flex:1 0 auto}
 .card.you .ml{color:var(--you)}
 .script{font-size:calc(var(--size)*.6);color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
 .en{font-size:calc(var(--size)*.8);margin-top:8px;color:var(--ink);overflow-wrap:anywhere}
+.scr{font-size:calc(var(--size)*.85);line-height:1.35;font-weight:600;color:var(--ink);overflow-wrap:anywhere;margin-bottom:4px}
+.scr+.ml{font-size:calc(var(--size)*.85)}
 .tag{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
 .pending{opacity:.55}
 footer{display:flex;gap:10px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
@@ -316,7 +318,11 @@ body:not([data-view=reply]) #reply{display:none}
   <label for="hang">Pause after this many quiet seconds</label>
   <input type="number" id="hang" min="2" max="30" step="1">
 
-  <div class="row"><input type="checkbox" id="showScript"><label for="showScript">Also show the original script</label></div>
+  <label>Show on each card</label>
+  <div class="row"><input type="checkbox" id="showScript"><label for="showScript"><span class="lname">Malayalam</span> script</label></div>
+  <div class="row"><input type="checkbox" id="showMan"><label for="showMan"><span class="lmix">Manglish</span> (how to say it)</label></div>
+  <div class="row"><input type="checkbox" id="showEn"><label for="showEn">English</label></div>
+  <div class="note">Every card shows all three, whether it heard English or <span class="lname">Malayalam</span>. Untick any you don't need.</div>
 
   <label for="vengine">Voice for spoken English</label>
   <select id="vengine"><option value="phone">Phone voice (free)</option><option value="soniox">Natural voice (Soniox, paid)</option></select>
@@ -530,7 +536,7 @@ window.romanize=romanize;
 /* ---------- settings & usage ---------- */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('ml_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ml_'+k,String(v))}catch(e){}}};
-const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store.get('script','0')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
+const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store.get('script3','1')==='1',man:store.get('showman','1')==='1',en:store.get('showen','1')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
   vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian'),lang:LANGS[store.get('lang','ml')]?store.get('lang','ml'):'ml',wengine:store.get('wengine','phone')};
 const wvoiceOf=l=>store.get('wvoice_'+l,'Adrian');
 // With the phone's call-style mic processing on, Android switches to "call mode" and plays sound from the phone
@@ -558,7 +564,7 @@ function showUsage(){
   $('uTime').textContent='Listening: '+hm(s)+(t>0?' · Natural voice: '+hm(t):'')+' this month.';
 }
 function openSettings(){
-  $('key').value=cfg.key;$('vkey').value=store.get('vkey','');$('mode').value=cfg.mode;$('showScript').checked=cfg.script;$('model').value=cfg.model;
+  $('key').value=cfg.key;$('vkey').value=store.get('vkey','');$('mode').value=cfg.mode;$('showScript').checked=cfg.script;$('showMan').checked=cfg.man;$('showEn').checked=cfg.en;$('model').value=cfg.model;
   $('vad').checked=cfg.vad;$('sens').value=cfg.sens;$('hang').value=cfg.hang;$('budget').value=cfg.budget;$('rate').value=cfg.rate;$('email').value=cfg.email;$('srate').value=cfg.srate;$('duck').checked=cfg.duck;$('buds').checked=store.get('buds','0')==='1';$('vengine').value=cfg.vengine;fillPhoneVoices();const known=['Adrian','Daniel','Emma'].includes(cfg.svoice);$('svoice').value=known?cfg.svoice:'__other';$('svOther').value=known?'':cfg.svoice;$('vprevMsg').textContent='';voiceBoxes();$('wengine').value=cfg.wengine;$('wvoice').value=wvoiceOf(cfg.lang);$('wprevMsg').textContent='';wvBoxes();
   showUsage();$('settings').showModal();
 }
@@ -566,12 +572,12 @@ $('settingsBtn').onclick=openSettings;
 $('cancelSet').onclick=()=>$('settings').close();
 $('resetUse').onclick=()=>{store.set(monthKey(),'0');store.set(ttsKey(),'0');showUsage();updateMeter()};
 $('saveSet').onclick=()=>{
-  cfg.key=$('key').value.trim();store.set('vkey',$('vkey').value.trim());cfg.mode=$('mode').value;cfg.script=$('showScript').checked;cfg.model=$('model').value.trim()||'stt-rt-v6';
+  cfg.key=$('key').value.trim();store.set('vkey',$('vkey').value.trim());cfg.mode=$('mode').value;cfg.script=$('showScript').checked;cfg.man=$('showMan').checked;cfg.en=$('showEn').checked;if(!cfg.script&&!cfg.man&&!cfg.en)cfg.man=true;cfg.model=$('model').value.trim()||'stt-rt-v6';
   cfg.vad=$('vad').checked;cfg.sens=$('sens').value;cfg.hang=Math.max(2,Math.min(30,+$('hang').value||6));
   cfg.budget=Math.max(1,+$('budget').value||50);cfg.rate=Math.max(0,+$('rate').value||0.18);
   cfg.email=$('email').value.trim();cfg.srate=$('srate').value;cfg.duck=$('duck').checked;const budsWas=store.get('buds','0');store.set('buds',$('buds').checked?'1':'0');store.set('srate',cfg.srate);store.set('duck',cfg.duck?'1':'0');cfg.wengine=$('wengine').value;store.set('wengine',cfg.wengine);store.set('wvoice_'+cfg.lang,$('wvoice').value.trim()||'Adrian');readVoiceForm();store.set('vengine',cfg.vengine);store.set('pvoice',cfg.pvoice);store.set('svoice',cfg.svoice);pickEn();
   for(const k of ['key','mode','model','sens','hang','budget','rate','email'])store.set(k,cfg[k]);
-  store.set('script',cfg.script?'1':'0');store.set('vad',cfg.vad?'1':'0');
+  store.set('script3',cfg.script?'1':'0');store.set('showman',cfg.man?'1':'0');store.set('showen',cfg.en?'1':'0');store.set('vad',cfg.vad?'1':'0');
   $('settings').close();render(true);updateMeter();
   if(running&&budsWas!==store.get('buds','0')){stop();setTimeout(start,300)} // reopen the mic with the new setting
 };
@@ -611,14 +617,17 @@ function cardHTML(x){
   if(oMal||!tMal){mal=x.o;en=x.t}else{mal=x.t;en=x.o;you=true}
   const man=hasIndic(mal)?romanize(mal):mal;
   if(scriptOnly&&!x.t&&hasIndic(x.o)){
-    let s='<div class="big">'+esc(x.o)+'</div><div class="ml">'+esc(man)+'</div>';
+    let s=(cfg.script||!cfg.man?'<div class="big">'+esc(x.o)+'</div>':'')+(cfg.man?'<div class="ml">'+esc(man)+'</div>':'');
     if(!x.p)s+='<div class="cardbar"><button class="mini" data-copyml>📋 Copy</button> <button class="mini" data-waml>WhatsApp</button> <button class="mini" data-waall>All to WhatsApp</button> <button class="mini" data-show>⛶ Show</button></div>';
     return {h:s,you:false,so:true};
   }
-  let h='';
-  if(you){h='<div class="tag">You said · show them</div>'+(hasIndic(mal)?'<div class="big">'+esc(mal)+'</div>':'')+'<div class="ml">'+esc(man||'…')+'</div>'}
-  else{h+='<div class="ml">'+esc(man||'…')+'</div>';if(cfg.script&&hasIndic(mal))h+='<div class="script">'+esc(mal)+'</div>'}
-  if(en)h+='<div class="en">'+esc(en)+'</div>';
+  // every card: script, then Manglish, then English (each can be switched off in settings)
+  let h=you?'<div class="tag">You said · show them</div>':'';
+  const ind=hasIndic(mal),sm=ind&&cfg.script,mm=cfg.man||!ind,em=en&&(cfg.en||(!sm&&!mm));
+  if(sm)h+='<div class="'+(you?'big':'scr')+'">'+esc(mal)+'</div>';
+  if(mm||(!sm&&!em))h+='<div class="ml">'+esc(man||'…')+'</div>';
+  if(em)h+='<div class="en">'+esc(en)+'</div>';
+  else if(cfg.en&&ind&&x.p===false&&!scriptOnly)h+='<div class="en dim">…</div>';
   if(!x.p&&hasIndic(mal)&&en){const saved=W.has(mal);h+='<div class="cardbar">'+(you?'<button class="mini" data-show>⛶ Show them</button> <button class="mini" data-sayml>🔊 Say it</button> ':'<button class="mini" data-say>🔊 Hear English</button> ')+'<button class="mini'+(saved?' done':'')+'" data-save>'+(saved?'Saved':you?'☆ Save':'☆ Save to words')+'</button></div>'}
   return {h,you};
 }
@@ -654,7 +663,7 @@ $('clear').onclick=()=>{convNew();finals=[];convFrom=0;for(const s of streams)s.
 // the whole conversation as text; lines written down in "ML only" mode stay as plain script
 function allText(){
   const ps=pairs().filter(x=>x.o||x.t),so=x=>!x.t&&hasIndic(x.o);
-  const lines=ps.map(x=>{if(so(x))return x.o.trim();const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return romanize(m)+(cfg.script&&hasIndic(m)?'\n'+m:'')+(e?'\n'+e:'')});
+  const lines=ps.map(x=>{if(so(x))return x.o.trim();const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return [cfg.script&&hasIndic(m)?m:'',cfg.man||!hasIndic(m)?romanize(m):'',cfg.en?e:''].filter(Boolean).join('\n')||romanize(m)});
   return lines.join(ps.length&&ps.every(so)?'\n':'\n\n');
 }
 // straight into WhatsApp; very long text goes through the share sheet instead
@@ -724,7 +733,7 @@ function openConv(id){
   let h='<div class="htools"><button id="hcopy">Copy</button><button id="hshare">Share</button><button id="hfile">Save file</button><button id="hdel">Delete</button></div><div id="hmsg" class="note"></div><div class="hlines">';
   for(const p of c.ps){
     h+='<div class="hline'+(p.you?' you':'')+'">'+(p.you?'<div class="hwho">You</div><div class="he">'+esc(p.e)+'</div>'+(p.m?'<div class="hm">'+esc(romanize(p.m))+'</div>':''):
-      (p.m?'<div class="hm">'+esc(romanize(p.m))+'</div>'+(cfg.script?'<div class="hs">'+esc(p.m)+'</div>':''):'')+(p.e?'<div class="he">'+esc(p.e)+'</div>':''))+'</div>';
+      (p.m&&cfg.script?'<div class="hs">'+esc(p.m)+'</div>':'')+(p.m&&(cfg.man||!cfg.script)?'<div class="hm">'+esc(romanize(p.m))+'</div>':'')+(p.e&&(cfg.en||!p.m)?'<div class="he">'+esc(p.e)+'</div>':''))+'</div>';
   }
   $('hBody').innerHTML=h+'</div>';$('hBody').scrollTop=0;
   $('hcopy').onclick=async()=>{try{await navigator.clipboard.writeText(convText(c));hmsg('Copied. Paste it into WhatsApp, Keep or an email.')}catch(e){hmsg('This phone wouldn\'t let me copy. Try Share instead.',true)}};
