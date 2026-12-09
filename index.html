@@ -45,6 +45,9 @@ footer{display:flex;gap:10px;align-items:center;padding:12px 14px calc(12px + en
 #meter{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;font-size:13px;line-height:1.3;white-space:nowrap;margin-left:auto}
 #meter b{color:var(--ink);font-size:13px}
 #stext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#song{flex:none;margin-left:auto;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--dim);font-size:13px;white-space:nowrap}
+#song[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1d1400;font-weight:700}
+#song+#meter{margin-left:8px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(92vw,440px);max-height:90vh;overflow-y:auto;padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 12px;font-size:18px}
@@ -224,7 +227,7 @@ body:not([data-view=reply]) #reply{display:none}
   <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
 </header>
 <nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabReply">Reply</button><button id="tabWords">Words</button><button id="tabNote" aria-label="Voice notes">Voice</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
-<div id="status"><span id="dot"></span><span id="stext">Ready</span><div id="meter"><b id="mSession">$0.00</b> · <span id="mMonth">month $0.00</span></div></div>
+<div id="status"><span id="dot"></span><span id="stext">Ready</span><button id="song" aria-pressed="false" aria-label="Song mode: better for singing and music">🎵 Song</button><div id="meter"><b id="mSession">$0.00</b> · <span id="mMonth">month $0.00</span></div></div>
 <main id="feed">
   <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.<br><br>Every conversation is saved on your phone as you go. Tap <b>🕘</b> at the top to see past ones.</div>
 </main>
@@ -532,7 +535,7 @@ const cfg={key:store.get('key',''),mode:store.get('mode','one_way'),script:store
 const wvoiceOf=l=>store.get('wvoice_'+l,'Adrian');
 // With the phone's call-style mic processing on, Android switches to "call mode" and plays sound from the phone
 // instead of Bluetooth earbuds. Earbuds mode turns that processing off so the sound stays in the earbuds.
-const micAudio=()=>store.get('buds','0')==='1'?{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+const micAudio=()=>(store.get('buds','0')==='1'||songMode)?{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true};
 const applySize=()=>document.documentElement.style.setProperty('--size',cfg.size+'px');
 applySize();
 
@@ -913,6 +916,11 @@ function setScriptOnly(on){
   else setStatus(on?L.name+' only: tap Start and speak '+L.name:'Ready');
 }
 $('mlo').onclick=()=>setScriptOnly(!scriptOnly);
+$('song').onclick=()=>{
+  songMode=!songMode;$('song').setAttribute('aria-pressed',String(songMode));
+  if(running){stop();setTimeout(start,300)} // reopen the mic with music-friendly settings
+  else setStatus(songMode?'Song mode on: tap Start near the singer or speaker':'Song mode off');
+};
 $('rev').onclick=()=>{if(!rev&&scriptOnly)setScriptOnly(false);setRev(!rev)};
 $('spk').onclick=()=>{
   const on=!cfg.speak;
@@ -948,7 +956,9 @@ function isSpeech(f){
   return sp;
 }
 let rev=false; // reverse: you speak English and it appears in the other language, big enough to show them
-let scriptOnly=false; // just write down what is said, in the language's own script (no translation)
+let scriptOnly=false;
+let songMode=false; // singing and music: raw mic (phone voice-cleaning wipes out music) and no pausing between lines
+const gate=()=>cfg.vad&&!songMode; // just write down what is said, in the language's own script (no translation)
 function config(withKey){
   if(scriptOnly){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang],enable_endpoint_detection:true};if(withKey)r.api_key=cfg.key;return r}
   if(rev){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true,translation:{type:'one_way',target_language:cfg.lang}};if(withKey)r.api_key=cfg.key;return r}
@@ -1013,7 +1023,7 @@ function endStream(st){
   if(!st.ws||st.sentEnd)return;          // still connecting: ends as soon as it opens
   if(st.ws.readyState===1){st.sentEnd=true;st.ws.send('')}   // empty text frame = end of audio, Soniox sends final results
   setTimeout(()=>{try{st.ws.close()}catch(e){}},5000);
-  if(running)setStatus(cfg.vad?'Paused: waiting for speech (not charging)':'Listening…',false,cfg.vad?'dot wait':'dot live');
+  if(running)setStatus(gate()?'Paused: waiting for speech (not charging)':'Listening…',false,gate()?'dot wait':'dot live');
 }
 
 async function start(){
@@ -1027,9 +1037,9 @@ async function start(){
   node.onaudioprocess=e=>{
     if(!running)return;
     const f=e.inputBuffer.getChannelData(0),buf=toPCM(downsample(f,ctx.sampleRate)),now=Date.now();
-    if(cfg.speak&&cfg.duck&&ttsBusy()){if(live&&cfg.vad&&now-lastSpeech>cfg.hang*1000)endStream(live);return} // don't let the mic hear our own English
+    if(cfg.speak&&cfg.duck&&ttsBusy()){if(live&&gate()&&now-lastSpeech>cfg.hang*1000)endStream(live);return} // don't let the mic hear our own English
     const sp=isSpeech(f);if(sp)lastSpeech=now;
-    if(!cfg.vad){if(!live)openStream();sendAudio(live,buf);return}
+    if(!gate()){if(!live)openStream();sendAudio(live,buf);return}
     if(live){sendAudio(live,buf);if(now-lastSpeech>cfg.hang*1000)endStream(live);return}
     pre.push(buf);preLen+=buf.byteLength/2;
     while(pre.length>1&&preLen-pre[0].byteLength/2>PREROLL){preLen-=pre[0].byteLength/2;pre.shift()}
@@ -1039,7 +1049,7 @@ async function start(){
   src.connect(node);node.connect(mute);mute.connect(ctx.destination);
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}
   tick=setInterval(updateMeter,1000);
-  setStatus(cfg.vad?'Waiting for speech (not charging)':'Connecting…',false,'dot wait');
+  setStatus(songMode?'Song mode: listening the whole time':gate()?'Waiting for speech (not charging)':'Connecting…',false,'dot wait');
 }
 function stop(){
   running=false;$('go').textContent='Start';$('go').classList.remove('on');
