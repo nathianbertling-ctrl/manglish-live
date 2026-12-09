@@ -42,8 +42,9 @@ header h1{flex:1 0 auto}
 footer{display:flex;gap:10px;align-items:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 #go{flex:1;height:58px;border-radius:16px;border:0;font-size:19px;font-weight:700;background:var(--accent);color:#1d1400}
 #go.on{background:var(--err);color:#fff}
-#meter{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;font-size:13px;line-height:1.3;white-space:nowrap}
-#meter b{color:var(--ink);font-size:15px}
+#meter{font-variant-numeric:tabular-nums;color:var(--dim);text-align:right;font-size:13px;line-height:1.3;white-space:nowrap;margin-left:auto}
+#meter b{color:var(--ink);font-size:13px}
+#stext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(92vw,440px);max-height:90vh;overflow-y:auto;padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h2{margin:0 0 12px;font-size:18px}
@@ -181,6 +182,11 @@ body:not([data-view=reply]) #reply{display:none}
 #rev{width:64px;height:58px;border-radius:16px;border:1px solid var(--line);background:none;color:var(--dim);font-size:11px;line-height:1.1;flex:none;font-weight:700}
 #rev b{display:block;font-size:20px}
 #rev[aria-pressed=true]{border-color:var(--accent);color:#1d1400;background:var(--accent)}
+#mlo{width:64px;height:58px;border-radius:16px;border:1px solid var(--line);background:none;color:var(--dim);font-size:11px;line-height:1.1;flex:none;font-weight:700}
+#mlo b{display:block;font-size:20px;line-height:1.2}
+#mlo[aria-pressed=true]{border-color:var(--you);color:#06202c;background:var(--you)}
+.card.so .big{font-size:calc(var(--size)*1.3)}
+.card.so .ml{font-size:calc(var(--size)*.7);color:var(--dim)}
 .card .cardbar{display:flex;flex-wrap:wrap;gap:6px}.card .cardbar .mini{white-space:nowrap}
 .card .big{font-size:calc(var(--size)*1.2);font-weight:700;line-height:1.3;overflow-wrap:anywhere;margin-bottom:4px}
 .card.you .ml{font-size:calc(var(--size)*.75)}
@@ -202,15 +208,15 @@ body:not([data-view=reply]) #reply{display:none}
   <button class="icon" id="settingsBtn" aria-label="Settings">⚙</button>
 </header>
 <nav class="tabs"><button id="tabLive" class="on">Live</button><button id="tabReply">Reply</button><button id="tabWords">Words</button><button id="tabNote" aria-label="Voice notes">Voice</button><select id="lang" aria-label="Language"><option value="ml">Malayalam</option><option value="ta">Tamil</option><option value="hi">Hindi</option><option value="te">Telugu</option></select></nav>
-<div id="status"><span id="dot"></span><span id="stext">Ready</span></div>
+<div id="status"><span id="dot"></span><span id="stext">Ready</span><div id="meter"><b id="mSession">$0.00</b> · <span id="mMonth">month $0.00</span></div></div>
 <main id="feed">
   <div class="empty" id="empty">Tap <b>Start</b> and let someone speak <span class="lname">Malayalam</span>.<br><br>You'll see how the words sound in <b class="lmix">Manglish</b>, with the <b>English</b> meaning below.<br><br>When nobody is talking, the app pauses Soniox so you aren't charged for silence.<br><br>Every conversation is saved on your phone as you go. Tap <b>🕘</b> at the top to see past ones.</div>
 </main>
 <footer>
-  <button id="go">Start listening</button>
+  <button id="go">Start</button>
   <button id="rev" aria-pressed="false" aria-label="Reverse: I speak English, show it in the other language"><b>⇄</b><span id="revl">ML→EN</span></button>
+  <button id="mlo" aria-pressed="false" aria-label="Malayalam only: show what is said in Malayalam script, no translation"><b id="mlog">അ</b><span id="mlol">ML only</span></button>
   <button id="spk" aria-pressed="false" aria-label="Speak English aloud"><b>🔈</b>Speak</button>
-  <div id="meter"><b id="mSession">$0.00</b><br><span id="mMonth">month $0.00</span></div>
 </footer>
 
 <div id="hist" hidden>
@@ -573,6 +579,11 @@ function cardHTML(x){
   let mal,en,you=false;
   if(oMal||!tMal){mal=x.o;en=x.t}else{mal=x.t;en=x.o;you=true}
   const man=hasIndic(mal)?romanize(mal):mal;
+  if(scriptOnly&&!x.t&&hasIndic(x.o)){
+    let s='<div class="big">'+esc(x.o)+'</div><div class="ml">'+esc(man)+'</div>';
+    if(!x.p)s+='<div class="cardbar"><button class="mini" data-copyml>📋 Copy</button> <button class="mini" data-waml>Send on WhatsApp</button> <button class="mini" data-show>⛶ Show</button></div>';
+    return {h:s,you:false,so:true};
+  }
   let h='';
   if(you){h='<div class="tag">You said · show them</div>'+(hasIndic(mal)?'<div class="big">'+esc(mal)+'</div>':'')+'<div class="ml">'+esc(man||'…')+'</div>'}
   else{h+='<div class="ml">'+esc(man||'…')+'</div>';if(cfg.script&&hasIndic(mal))h+='<div class="script">'+esc(mal)+'</div>'}
@@ -582,11 +593,13 @@ function cardHTML(x){
 }
 function cardPair(x){const oMal=hasIndic(x.o);return oMal||!hasIndic(x.t)?{ml:x.o,en:x.t}:{ml:x.t,en:x.o}}
 feed.addEventListener('click',e=>{
-  const b=e.target.closest('[data-save],[data-say],[data-show],[data-sayml]');if(!b)return;
+  const b=e.target.closest('[data-save],[data-say],[data-show],[data-sayml],[data-copyml],[data-waml]');if(!b)return;
   const i=cards.findIndex(c=>c.el.contains(b));const x=pairs()[i];if(!x)return;
   const p=cardPair(x);
   if(b.hasAttribute('data-say')){sayEnglish(p.en,i,true);return}
-  if(b.hasAttribute('data-show')){openShow({ml:p.ml,en:p.en});return}
+  if(b.hasAttribute('data-show')){openShow({ml:p.ml,en:p.en||''});return}
+  if(b.hasAttribute('data-copyml')){navigator.clipboard.writeText(p.ml).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='📋 Copy',1500)},()=>setStatus('This phone wouldn\'t let me copy.',true));return}
+  if(b.hasAttribute('data-waml')){window.open('https://wa.me/?text='+encodeURIComponent(p.ml),'_blank','noopener');return}
   if(b.hasAttribute('data-sayml')){speak(p.ml,{msg:(t,err)=>{if(t)setStatus(t,!!err)}});return}
   W.add(p.en,p.ml);b.textContent='Saved';b.classList.add('done');
 });
@@ -599,7 +612,7 @@ function render(force){
     const key=ps[i].o+'|'+ps[i].t+'|'+ps[i].p;
     let c=cards[i];
     if(!c){const el=document.createElement('div');el.className='card';feed.appendChild(el);c=cards[i]={el,key:''}}
-    if(force||c.key!==key){const r=cardHTML(ps[i]);c.el.innerHTML=r.h;c.el.className='card'+(r.you?' you':'')+(ps[i].p?' pending':'');c.key=key}
+    if(force||c.key!==key){const r=cardHTML(ps[i]);c.el.innerHTML=r.h;c.el.className='card'+(r.you?' you':'')+(r.so?' so':'')+(ps[i].p?' pending':'');c.key=key}
   }
   while(cards.length>ps.length)cards.pop().el.remove();
   if(nearBottom)feed.scrollTop=feed.scrollHeight;
@@ -849,7 +862,16 @@ function setRev(on){
   if(running)setStatus(on?'Reverse: speak English, it shows in '+L.name:'Listening for '+L.name,false,'dot wait');
   else setStatus(on?'Reverse on: tap Start, then speak English':'Ready');
 }
-$('rev').onclick=()=>setRev(!rev);
+function setScriptOnly(on){
+  const L=LANGS[cfg.lang];scriptOnly=on;
+  if(on&&rev)setRev(false);
+  $('mlo').setAttribute('aria-pressed',String(on));
+  if(live)endStream(live); // the next sentence uses the new setting
+  if(running)setStatus(on?L.name+' only: writing down what is said':'Listening for '+L.name,false,'dot wait');
+  else setStatus(on?L.name+' only: tap Start and speak '+L.name:'Ready');
+}
+$('mlo').onclick=()=>setScriptOnly(!scriptOnly);
+$('rev').onclick=()=>{if(!rev&&scriptOnly)setScriptOnly(false);setRev(!rev)};
 $('spk').onclick=()=>{
   const on=!cfg.speak;
   if(on&&!('speechSynthesis' in window)){setStatus('This browser cannot speak text.',true);return}
@@ -884,7 +906,9 @@ function isSpeech(f){
   return sp;
 }
 let rev=false; // reverse: you speak English and it appears in the other language, big enough to show them
+let scriptOnly=false; // just write down what is said, in the language's own script (no translation)
 function config(withKey){
+  if(scriptOnly){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang],enable_endpoint_detection:true};if(withKey)r.api_key=cfg.key;return r}
   if(rev){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true,translation:{type:'one_way',target_language:cfg.lang}};if(withKey)r.api_key=cfg.key;return r}
   const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],enable_language_identification:true,enable_endpoint_detection:true,
     translation:cfg.mode==='two_way'?{type:'two_way',language_a:cfg.lang,language_b:'en'}:{type:'one_way',target_language:'en'}};
@@ -917,7 +941,7 @@ function sendAudio(st,buf){if(st.ws&&st.ws.readyState===1&&!st.sentEnd)st.ws.sen
 function openStream(){
   const st={id:++sid,ws:null,q:pre.slice(),partial:[],t0:0,billed:false,ending:false,sentEnd:false,done:false};
   pre=[];preLen=0;streams.push(st);live=st;
-  setStatus('Live: translating',false,'dot live');
+  setStatus((scriptOnly?'Live: writing it down':'Live: translating'),false,'dot live');
   connectAny().then(ws=>{
     st.ws=ws;st.t0=Date.now();fails=0;
     ws.onmessage=ev=>{
@@ -976,7 +1000,7 @@ async function start(){
   setStatus(cfg.vad?'Waiting for speech (not charging)':'Connecting…',false,'dot wait');
 }
 function stop(){
-  running=false;$('go').textContent='Start listening';$('go').classList.remove('on');
+  running=false;$('go').textContent='Start';$('go').classList.remove('on');
   if(live)endStream(live);
   try{node&&node.disconnect();src&&src.disconnect()}catch(e){}
   try{mic&&mic.getTracks().forEach(t=>t.stop())}catch(e){}
@@ -1797,6 +1821,7 @@ function setLang(l,user){
   document.querySelectorAll('.lmix').forEach(e=>e.textContent=L.mix);
   W.seed(l);pickVoice();
   if($('revl'))$('revl').textContent=rev?'EN→'+L.short:L.short+'→EN';
+  if($('mlol')){$('mlol').textContent=L.short+' only';$('mlog').textContent={ml:'അ',ta:'அ',hi:'अ',te:'అ'}[l]||'അ'}
   if(user&&changed){
     convNew();
     $('wresult').innerHTML='';$('rresult').innerHTML='';rmsg('');stopMic(true);pcat='basics';
