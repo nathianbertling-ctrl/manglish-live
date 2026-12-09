@@ -581,7 +581,7 @@ function cardHTML(x){
   const man=hasIndic(mal)?romanize(mal):mal;
   if(scriptOnly&&!x.t&&hasIndic(x.o)){
     let s='<div class="big">'+esc(x.o)+'</div><div class="ml">'+esc(man)+'</div>';
-    if(!x.p)s+='<div class="cardbar"><button class="mini" data-copyml>📋 Copy</button> <button class="mini" data-waml>Send on WhatsApp</button> <button class="mini" data-show>⛶ Show</button></div>';
+    if(!x.p)s+='<div class="cardbar"><button class="mini" data-copyml>📋 Copy</button> <button class="mini" data-waml>WhatsApp</button> <button class="mini" data-waall>All to WhatsApp</button> <button class="mini" data-show>⛶ Show</button></div>';
     return {h:s,you:false,so:true};
   }
   let h='';
@@ -593,13 +593,14 @@ function cardHTML(x){
 }
 function cardPair(x){const oMal=hasIndic(x.o);return oMal||!hasIndic(x.t)?{ml:x.o,en:x.t}:{ml:x.t,en:x.o}}
 feed.addEventListener('click',e=>{
-  const b=e.target.closest('[data-save],[data-say],[data-show],[data-sayml],[data-copyml],[data-waml]');if(!b)return;
+  const b=e.target.closest('[data-save],[data-say],[data-show],[data-sayml],[data-copyml],[data-waml],[data-waall]');if(!b)return;
+  if(b.hasAttribute('data-waall')){sendWA(allText());return}
   const i=cards.findIndex(c=>c.el.contains(b));const x=pairs()[i];if(!x)return;
   const p=cardPair(x);
   if(b.hasAttribute('data-say')){sayEnglish(p.en,i,true);return}
   if(b.hasAttribute('data-show')){openShow({ml:p.ml,en:p.en||''});return}
   if(b.hasAttribute('data-copyml')){navigator.clipboard.writeText(p.ml).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='📋 Copy',1500)},()=>setStatus('This phone wouldn\'t let me copy.',true));return}
-  if(b.hasAttribute('data-waml')){window.open('https://wa.me/?text='+encodeURIComponent(p.ml),'_blank','noopener');return}
+  if(b.hasAttribute('data-waml')){sendWA(p.ml);return}
   if(b.hasAttribute('data-sayml')){speak(p.ml,{msg:(t,err)=>{if(t)setStatus(t,!!err)}});return}
   W.add(p.en,p.ml);b.textContent='Saved';b.classList.add('done');
 });
@@ -619,9 +620,22 @@ function render(force){
   trySpeak(ps);
 }
 $('clear').onclick=()=>{convNew();finals=[];convFrom=0;for(const s of streams)s.partial=[];spokeUpTo=0;lastSig='';sayQ.length=0;try{speechSynthesis.cancel();player.pause()}catch(e){}render(true)};
+// the whole conversation as text; lines written down in "ML only" mode stay as plain script
+function allText(){
+  const ps=pairs().filter(x=>x.o||x.t),so=x=>!x.t&&hasIndic(x.o);
+  const lines=ps.map(x=>{if(so(x))return x.o.trim();const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return romanize(m)+(cfg.script&&hasIndic(m)?'\n'+m:'')+(e?'\n'+e:'')});
+  return lines.join(ps.length&&ps.every(so)?'\n':'\n\n');
+}
+// straight into WhatsApp; very long text goes through the share sheet instead
+function sendWA(t){
+  if(!t.trim())return;
+  const u='https://wa.me/?text='+encodeURIComponent(t);
+  if(u.length<=7000){window.open(u,'_blank','noopener');return}
+  if(navigator.share){navigator.share({text:t}).catch(()=>{});return}
+  navigator.clipboard.writeText(t).then(()=>setStatus('Too long to send straight to WhatsApp, so it was copied. Paste it into WhatsApp.'),()=>setStatus('Too long to send, try Copy.',true));
+}
 $('copy').onclick=async()=>{
-  const txt=pairs().map(x=>{const m=hasIndic(x.o)?x.o:x.t,e=hasIndic(x.o)?x.t:x.o;return romanize(m)+(cfg.script&&hasIndic(m)?'\n'+m:'')+(e?'\n'+e:'')}).join('\n\n');
-  try{await navigator.clipboard.writeText(txt);setStatus('Copied')}catch(e){setStatus('Copy not allowed here',true)}
+  try{await navigator.clipboard.writeText(allText());setStatus('Copied')}catch(e){setStatus('Copy not allowed here',true)}
 };
 
 /* ---------- Saved conversations ---------- */
