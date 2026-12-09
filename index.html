@@ -235,7 +235,7 @@ body:not([data-view=reply]) #reply{display:none}
 </main>
 <footer>
   <button id="go">Start</button>
-  <button id="rev" aria-pressed="false" aria-label="Reverse: I speak English, show it in the other language"><b>⇄</b><span id="revl">ML→EN</span></button>
+  <button id="rev" style="display:none" aria-pressed="false" aria-label="Reverse: I speak English, show it in the other language"><b>⇄</b><span id="revl">ML→EN</span></button>
   <button id="mlo" aria-pressed="false" aria-label="Malayalam only: show what is said in Malayalam script, no translation"><b id="mlog">അ</b><span id="mlol">ML only</span></button>
   <button id="spk" aria-pressed="false" aria-label="Speak English aloud"><b>🔈</b>Speak</button>
 </footer>
@@ -594,25 +594,33 @@ function pairs(){
   const part=[];for(const s of streams)for(const t of s.partial)part.push({...t,_p:1});
   return pairsFrom(finals.concat(part));
 }
+// Which language a bit of text is mostly in: 'xx' = Indian script, 'en' = English, '' = no letters yet.
+const isInd=s=>{const a=(s.match(/[ऀ-෿]/g)||[]).length,b=(s.match(/[A-Za-z]/g)||[]).length;return a>b};
+const txtLang=s=>{const a=(s.match(/[ऀ-෿]/g)||[]).length,b=(s.match(/[A-Za-z]/g)||[]).length;return a>b?'xx':b?'en':''};
+const tokLang=t=>t.language?(t.language==='en'?'en':'xx'):txtLang(t.text);
+// One tile per spoken sentence (ends at a pause). Translation arrives in chunks and can lag a little,
+// so each translated piece joins the latest sentence that was spoken in the other language.
 function pairsFrom(all){
-  const runs=[];let cur=null;
+  const segs=[];let cur=null,lastTr=null;
+  const add=()=>{cur={o:'',t:'',p:false,ended:false,ol:''};segs.push(cur);return cur};
   for(const t of all){
-    if(t.text==='<end>'||t.text==='<fin>'){if(runs.length)runs[runs.length-1].ended=true;cur=null;continue}
-    const kind=t.translation_status==='translation'?'tr':'or';
-    if(!cur||cur.kind!==kind){cur={kind,text:'',p:false};runs.push(cur)}
-    cur.text+=t.text;if(t._p)cur.p=true;
+    if(t.text==='<end>'||t.text==='<fin>'){if(cur)cur.ended=true;continue}
+    if(t.translation_status==='translation'){
+      const L=tokLang(t);let g=null;
+      if(!L)g=lastTr;
+      else for(let i=segs.length-1;i>=Math.max(0,segs.length-4);i--){const sl=segs[i].ol;if(sl&&sl!==L){g=segs[i];break}}
+      if(!g)g=lastTr||segs[segs.length-1]||add();
+      g.t+=t.text;if(t._p)g.p=true;lastTr=g;continue;
+    }
+    if(!cur||(cur.ended&&/\S/.test(t.text)))add();
+    cur.o+=t.text;if(t._p)cur.p=true;
+    if(/\S/.test(t.text))cur.ol=txtLang(cur.o)||cur.ol||tokLang(t);
   }
-  const out=[];
-  for(let i=0;i<runs.length;i++){
-    const r=runs[i];
-    if(r.kind==='or'){const n=runs[i+1];const tr=n&&n.kind==='tr'?n:null;if(tr)i++;out.push({o:r.text.trim(),t:tr?tr.text.trim():'',p:r.p||(tr&&tr.p),closed:i<runs.length-1||!!runs[i].ended})}
-    else out.push({o:'',t:r.text.trim(),p:r.p,closed:i<runs.length-1||!!r.ended});
-  }
-  return out.filter(x=>x.o||x.t);
+  return segs.map((s,i)=>({o:s.o.trim(),t:s.t.trim(),p:s.p,closed:s.ended||i<segs.length-1})).filter(x=>x.o||x.t);
 }
 function cardHTML(x){
   // Whichever side is Malayalam is shown as Manglish (big); the other side is English.
-  const oMal=hasIndic(x.o),tMal=hasIndic(x.t);
+  const oMal=isInd(x.o),tMal=hasIndic(x.t);
   let mal,en,you=false;
   if(oMal||!tMal){mal=x.o;en=x.t}else{mal=x.t;en=x.o;you=true}
   const man=hasIndic(mal)?romanize(mal):mal;
@@ -631,7 +639,7 @@ function cardHTML(x){
   if(!x.p&&hasIndic(mal)&&en){const saved=W.has(mal);h+='<div class="cardbar">'+(you?'<button class="mini" data-show>⛶ Show them</button> <button class="mini" data-sayml>🔊 Say it</button> ':'<button class="mini" data-say>🔊 Hear English</button> ')+'<button class="mini'+(saved?' done':'')+'" data-save>'+(saved?'Saved':you?'☆ Save':'☆ Save to words')+'</button></div>'}
   return {h,you};
 }
-function cardPair(x){const oMal=hasIndic(x.o);return oMal||!hasIndic(x.t)?{ml:x.o,en:x.t}:{ml:x.t,en:x.o}}
+function cardPair(x){const oMal=isInd(x.o);return oMal||!hasIndic(x.t)?{ml:x.o,en:x.t}:{ml:x.t,en:x.o}}
 feed.addEventListener('click',e=>{
   const b=e.target.closest('[data-save],[data-say],[data-show],[data-sayml],[data-copyml],[data-waml],[data-waall]');if(!b)return;
   if(b.hasAttribute('data-waall')){sendWA(allText());return}
@@ -894,10 +902,11 @@ function trySpeak(ps){
   while(spokeUpTo<ps.length){
     const x=ps[spokeUpTo],isLast=spokeUpTo===ps.length-1;
     if(x.p)break;                                            // still being heard
-    if(hasIndic(x.o)&&!x.t&&isLast)break;                      // translation not arrived yet
+    if(isInd(x.o)&&!x.t&&isLast)break;                      // translation not arrived yet
     if(rev&&!hasIndic(x.o)&&!x.t&&isLast)break;
     if(!(x.closed||(isLast&&Date.now()-lastChange>1200)))break; // wait for the sentence to finish
-    if(hasIndic(x.o)&&x.t&&!hasIndic(x.t))sayEnglish(x.t,spokeUpTo,false); // only the other person's Malayalam, never your own words
+    if(isLast&&Date.now()-lastChange<700)break;              // let the last translation chunk land
+    if(isInd(x.o)&&x.t&&!isInd(x.t))sayEnglish(x.t,spokeUpTo,false); // only the other person's Malayalam, never your own words
     else if(rev&&!hasIndic(x.o)&&hasIndic(x.t))speak(x.t,{msg:()=>{}}); // reverse: say your sentence to them in their language
     spokeUpTo++;
   }
@@ -969,9 +978,9 @@ let scriptOnly=false;
 let songMode=false; // singing and music: raw mic (phone voice-cleaning wipes out music) and no pausing between lines
 const gate=()=>cfg.vad&&!songMode; // just write down what is said, in the language's own script (no translation)
 function config(withKey){
-  if(scriptOnly){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang],enable_endpoint_detection:true};if(withKey)r.api_key=cfg.key;return r}
+  if(scriptOnly){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang],language_hints_strict:true,enable_endpoint_detection:true};if(withKey)r.api_key=cfg.key;return r}
   if(rev){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true,translation:{type:'one_way',target_language:cfg.lang}};if(withKey)r.api_key=cfg.key;return r}
-  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],enable_language_identification:true,enable_endpoint_detection:true,
+  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],language_hints_strict:true,enable_language_identification:true,enable_endpoint_detection:true,
     translation:cfg.mode==='two_way'?{type:'two_way',language_a:cfg.lang,language_b:'en'}:{type:'one_way',target_language:'en'}};
   if(withKey)c.api_key=cfg.key;
   return c;
@@ -1616,7 +1625,7 @@ const NOTE={tokens:[],partial:[],ws:null,ctx:null,buf:null,pcm:null,src:null,tim
 const nmsg=(t,err)=>{$('nmsg').textContent=t;$('nmsg').className=err?'err':''};
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function noteConfig(withKey){
-  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],enable_language_identification:true,enable_endpoint_detection:true,
+  const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],language_hints_strict:true,enable_language_identification:true,enable_endpoint_detection:true,
     translation:{type:'one_way',target_language:'en'}};
   if(withKey)c.api_key=cfg.key;return c;
 }
