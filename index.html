@@ -307,6 +307,8 @@ body:not([data-view=reply]) #reply{display:none}
     <option value="one_way">Listen only: just translate into English</option>
     <option value="two_way">Both ways: English also shown in <span class="lname">Malayalam</span> (recommended)</option>
   </select>
+  <div class="row"><input type="checkbox" id="autolang"><label for="autolang">Auto-detect the language in Live (Malayalam, Tamil, Hindi or Telugu)</label></div>
+  <div class="note">Live works out which language each person speaks. Your English replies are shown in the last language it heard.</div>
 
   <div class="row"><input type="checkbox" id="vad"><label for="vad">Auto-pause when quiet (saves money)</label></div>
   <label for="sens">Voice detection</label>
@@ -345,6 +347,10 @@ body:not([data-view=reply]) #reply{display:none}
   <div class="row"><input type="checkbox" id="duck"><label for="duck">Pause the mic while English is playing</label></div>
   <div class="note">Turn this on only if the English plays through the phone speaker; otherwise the mic hears it. With earbuds, leave it off so you don't miss anything.</div>
   <div class="row"><input type="checkbox" id="buds"><label for="buds">Bluetooth earbuds: keep the sound in my earbuds</label></div>
+  <label for="micdev">Microphone</label>
+  <select id="micdev"><option value="">Automatic (recommended)</option></select>
+  <button type="button" id="mictest" class="mini" style="margin-top:6px">🎤 Test microphone</button>
+  <div id="micres" class="note"></div>
   <div class="note">Turn this on if the sound comes out of the phone speaker while your earbuds are connected. Turn it off again when you use the phone without earbuds.</div>
 
   <label for="wengine">Voice for word pronunciations (<span class="lname">Malayalam</span>)</label>
@@ -536,12 +542,57 @@ window.romanize=romanize;
 /* ---------- settings & usage ---------- */
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('ml_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('ml_'+k,String(v))}catch(e){}}};
-const cfg={key:store.get('key',''),mode:store.get('mode2','two_way'),script:store.get('script3','1')==='1',man:store.get('showman','1')==='1',en:store.get('showen','1')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
+const cfg={auto:store.get('autolang','0')==='1',key:store.get('key',''),mode:store.get('mode2','two_way'),script:store.get('script3','1')==='1',man:store.get('showman','1')==='1',en:store.get('showen','1')==='1',model:store.get('model','stt-rt-v6'),size:+store.get('size','26'),
   vad:store.get('vad','1')==='1',sens:store.get('sens','normal'),hang:+store.get('hang','6'),budget:+store.get('budget','50'),rate:+store.get('rate','0.18'),email:store.get('email',''),speak:store.get('speak','0')==='1',srate:store.get('srate','1'),duck:store.get('duck','0')==='1',vengine:store.get('vengine','phone'),pvoice:store.get('pvoice',''),svoice:store.get('svoice','Adrian'),lang:LANGS[store.get('lang','ml')]?store.get('lang','ml'):'ml',wengine:store.get('wengine','phone')};
 const wvoiceOf=l=>store.get('wvoice_'+l,'Adrian');
 // With the phone's call-style mic processing on, Android switches to "call mode" and plays sound from the phone
 // instead of Bluetooth earbuds. Earbuds mode turns that processing off so the sound stays in the earbuds.
-const micAudio=()=>(store.get('buds','0')==='1'||songMode)?{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+let micFallback=false; // an earbud mic gave pure silence once: use the phone's call-mode mic for the rest of this session
+const rawMic=()=>(store.get('buds','0')==='1'||songMode)&&!micFallback;
+const micAudio=()=>{const c=rawMic()?{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+  const d=store.get('micdev','');if(d)c.deviceId={exact:d};return c};
+async function getMic(){
+  const c=micAudio();
+  try{return await navigator.mediaDevices.getUserMedia({audio:c})}
+  catch(e){if(c.deviceId&&e.name!=='NotAllowedError'){store.set('micdev','');delete c.deviceId;return await navigator.mediaDevices.getUserMedia({audio:c})}throw e}
+}
+const micName=s=>{try{return s.getAudioTracks()[0].label||''}catch(e){return ''}};
+// The raw mic (earbuds mode) has the phone's automatic volume turned off, so speech can be very quiet.
+// Boost it in software so the speech detector and Soniox both hear it.
+let agcPeak=0.02;
+function boost(f){
+  if(!rawMic())return f;
+  let m=0;for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);if(a>m)m=a}
+  agcPeak=m>agcPeak?agcPeak*0.6+m*0.4:agcPeak*0.997+m*0.003;
+  const g=Math.min(10,Math.max(1,0.3/Math.max(agcPeak,1e-4)));if(g<1.05)return f;
+  const o=new Float32Array(f.length);for(let i=0;i<f.length;i++){const v=f[i]*g;o[i]=v>1?1:v<-1?-1:v}return o;
+}
+// Some earbuds hand over a mic that is never switched on: the app gets perfect silence.
+// Watch the first 3 seconds; if nothing at all comes through, switch to the phone's call-mode mic.
+function deadWatch(){const w={t0:Date.now(),peak:0,done:false};
+  w.feed=f=>{if(w.done)return false;for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);if(a>w.peak)w.peak=a}
+    if(Date.now()-w.t0>3000){w.done=true;return w.peak<1e-4}return false};return w}
+async function fillMics(){
+  const sel=$('micdev'),want=store.get('micdev','');
+  try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default');
+    sel.innerHTML='<option value="">Automatic (recommended)</option>'+ds.map((d,i)=>'<option value="'+esc(d.deviceId)+'">'+esc(d.label||('Microphone '+(i+1)))+'</option>').join('');
+  }catch(e){}
+  sel.value=want;if(sel.value!==want)sel.value='';
+}
+$('mictest').onclick=async()=>{
+  const r=$('micres');r.textContent='Listening for 4 seconds… say something';
+  const was=store.get('micdev','');store.set('micdev',$('micdev').value);
+  let s;try{s=await getMic()}catch(e){r.textContent='Microphone blocked. Allow mic access for this site.';store.set('micdev',was);return}
+  store.set('micdev',was);
+  const ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  const src=ac.createMediaStreamSource(s),n=ac.createScriptProcessor(4096,1,1),mute=ac.createGain();mute.gain.value=0;
+  let peak=0;n.onaudioprocess=e=>{const f=e.inputBuffer.getChannelData(0);for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);if(a>peak)peak=a}
+    const bars=Math.min(20,Math.round(Math.sqrt(peak)*40));r.textContent='Level: '+'▮'.repeat(bars)+'▯'.repeat(20-bars)};
+  src.connect(n);n.connect(mute);mute.connect(ac.destination);
+  await new Promise(z=>setTimeout(z,4000));
+  try{n.disconnect();src.disconnect();ac.close()}catch(e){}const name=micName(s);s.getTracks().forEach(t=>t.stop());fillMics();
+  r.textContent=(name?'Mic: '+name+'. ':'')+(peak<1e-4?'Silent: this mic sends nothing. Pick another microphone above.':peak<0.02?'Very quiet. Speak closer, or pick another microphone.':'Working ✓');
+};
 const applySize=()=>document.documentElement.style.setProperty('--size',cfg.size+'px');
 applySize();
 
@@ -566,6 +617,7 @@ function showUsage(){
 function openSettings(){
   $('key').value=cfg.key;$('vkey').value=store.get('vkey','');$('mode').value=cfg.mode;$('showScript').checked=cfg.script;$('showMan').checked=cfg.man;$('showEn').checked=cfg.en;$('model').value=cfg.model;
   $('vad').checked=cfg.vad;$('sens').value=cfg.sens;$('hang').value=cfg.hang;$('budget').value=cfg.budget;$('rate').value=cfg.rate;$('email').value=cfg.email;$('srate').value=cfg.srate;$('duck').checked=cfg.duck;$('buds').checked=store.get('buds','0')==='1';$('vengine').value=cfg.vengine;fillPhoneVoices();const known=['Adrian','Daniel','Emma'].includes(cfg.svoice);$('svoice').value=known?cfg.svoice:'__other';$('svOther').value=known?'':cfg.svoice;$('vprevMsg').textContent='';voiceBoxes();$('wengine').value=cfg.wengine;$('wvoice').value=wvoiceOf(cfg.lang);$('wprevMsg').textContent='';wvBoxes();
+  $('autolang').checked=cfg.auto;fillMics();$('micres').textContent='';
   showUsage();$('settings').showModal();
 }
 $('settingsBtn').onclick=openSettings;
@@ -573,6 +625,7 @@ $('cancelSet').onclick=()=>$('settings').close();
 $('resetUse').onclick=()=>{store.set(monthKey(),'0');store.set(ttsKey(),'0');showUsage();updateMeter()};
 $('saveSet').onclick=()=>{
   cfg.key=$('key').value.trim();store.set('vkey',$('vkey').value.trim());cfg.mode=$('mode').value;cfg.script=$('showScript').checked;cfg.man=$('showMan').checked;cfg.en=$('showEn').checked;if(!cfg.script&&!cfg.man&&!cfg.en)cfg.man=true;cfg.model=$('model').value.trim()||'stt-rt-v6';
+  const autoWas=cfg.auto;cfg.auto=$('autolang').checked;store.set('autolang',cfg.auto?'1':'0');const micWas=store.get('micdev','');store.set('micdev',$('micdev').value);if((autoWas!==cfg.auto||micWas!==$('micdev').value)&&running){stop();setTimeout(start,300)}
   cfg.vad=$('vad').checked;cfg.sens=$('sens').value;cfg.hang=Math.max(2,Math.min(30,+$('hang').value||6));
   cfg.budget=Math.max(1,+$('budget').value||50);cfg.rate=Math.max(0,+$('rate').value||0.18);
   cfg.email=$('email').value.trim();cfg.srate=$('srate').value;cfg.duck=$('duck').checked;const budsWas=store.get('buds','0');store.set('buds',$('buds').checked?'1':'0');store.set('srate',cfg.srate);store.set('duck',cfg.duck?'1':'0');cfg.wengine=$('wengine').value;store.set('wengine',cfg.wengine);store.set('wvoice_'+cfg.lang,$('wvoice').value.trim()||'Adrian');readVoiceForm();store.set('vengine',cfg.vengine);store.set('pvoice',cfg.pvoice);store.set('svoice',cfg.svoice);pickEn();
@@ -592,7 +645,28 @@ function setStatus(t,err,dot){$('stext').textContent=t;$('status').className=err
 
 function pairs(){
   const part=[];for(const s of streams)for(const t of s.partial)part.push({...t,_p:1});
-  return pairsFrom(finals.concat(part));
+  return autoFill(pairsFrom(finals.concat(part)));
+}
+const scriptLang=s=>/[ഀ-ൿ]/.test(s)?'ml':/[஀-௿]/.test(s)?'ta':/[ఀ-౿]/.test(s)?'te':/[ऀ-ॿ]/.test(s)?'hi':'';
+// Auto-detect: Soniox translates every Indian language into English. English replies are translated
+// into whichever language was heard last (Google, then MyMemory if that fails).
+const autoTr={};
+async function trTo(text,to){
+  try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=en&tl='+to+'&q='+encodeURIComponent(text));
+    if(r.ok){const j=await r.json();const t=(j[0]||[]).map(x=>x[0]).join('').trim();if(t)return t}}catch(e){}
+  return (await mtAll(text,'en',to)).best||'';
+}
+function autoFill(ps){
+  if(!cfg.auto||scriptOnly)return ps;
+  let last=cfg.lang;
+  for(const x of ps){
+    if(isInd(x.o)){last=scriptLang(x.o)||last;x.lang=last;continue}
+    if(x.t||!x.o||!x.closed)continue;
+    x.lang=last;const k=last+'|'+x.o,c=autoTr[k];
+    if(typeof c==='string'){x.t=c;continue}
+    if(c===undefined){autoTr[k]=0;trTo(x.o,last).then(t=>{autoTr[k]=t},()=>{autoTr[k]=''}).then(()=>render())}
+  }
+  return ps;
 }
 // Which language a bit of text is mostly in: 'xx' = Indian script, 'en' = English, '' = no letters yet.
 const isInd=s=>{const a=(s.match(/[ऀ-෿]/g)||[]).length,b=(s.match(/[A-Za-z]/g)||[]).length;return a>b};
@@ -630,7 +704,8 @@ function cardHTML(x){
     return {h:s,you:false,so:true};
   }
   // every card: script, then Manglish, then English (each can be switched off in settings)
-  let h=you?'<div class="tag">You said · show them</div>':'';
+  const lt=cfg.auto&&x.lang&&LANGS[x.lang]?LANGS[x.lang].name:'';
+  let h=you?'<div class="tag">You said · show them'+(lt&&hasIndic(mal)?' · '+lt:'')+'</div>':(lt?'<div class="tag">'+lt+'</div>':'');
   const ind=hasIndic(mal),sm=ind&&cfg.script,mm=cfg.man||!ind,em=en&&(cfg.en||(!sm&&!mm));
   if(sm)h+='<div class="'+(you?'big':'scr')+'">'+esc(mal)+'</div>';
   if(mm||(!sm&&!em))h+='<div class="ml">'+esc(man||'…')+'</div>';
@@ -978,6 +1053,8 @@ let scriptOnly=false;
 let songMode=false; // singing and music: raw mic (phone voice-cleaning wipes out music) and no pausing between lines
 const gate=()=>cfg.vad&&!songMode; // just write down what is said, in the language's own script (no translation)
 function config(withKey){
+  if(cfg.auto){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:scriptOnly?['ml','ta','hi','te']:['ml','ta','hi','te','en'],language_hints_strict:true,enable_language_identification:true,enable_endpoint_detection:true};
+    if(!scriptOnly)r.translation={type:'one_way',target_language:'en'};if(withKey)r.api_key=cfg.key;return r}
   if(scriptOnly){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang],language_hints_strict:true,enable_endpoint_detection:true};if(withKey)r.api_key=cfg.key;return r}
   if(rev){const r={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true,translation:{type:'one_way',target_language:cfg.lang}};if(withKey)r.api_key=cfg.key;return r}
   const c={model:cfg.model,audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:[cfg.lang,'en'],language_hints_strict:true,enable_language_identification:true,enable_endpoint_detection:true,
@@ -1047,14 +1124,17 @@ function endStream(st){
 async function start(){
   if(!cfg.key){openSettings();setStatus('Add your Soniox API key first',true);return}
   running=true;$('go').textContent='Stop';$('go').classList.add('on');setStatus('Starting microphone…',false,'dot');
-  try{mic=await navigator.mediaDevices.getUserMedia({audio:micAudio()})}
+  try{mic=await getMic()}
   catch(e){setStatus('Microphone blocked. Allow mic access for this site.',true);return stop()}
+  const dead=deadWatch();
   ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
   src=ctx.createMediaStreamSource(mic);
   node=ctx.createScriptProcessor(4096,1,1);
   node.onaudioprocess=e=>{
     if(!running)return;
-    const f=e.inputBuffer.getChannelData(0),buf=toPCM(downsample(f,ctx.sampleRate)),now=Date.now();
+    const f0=e.inputBuffer.getChannelData(0);
+    if(dead.feed(f0)){if(rawMic()){micFallback=true;stop();setTimeout(async()=>{await start();setStatus('The earbud mic was silent, so the phone mic is being used now',false,'dot wait')},300)}else setStatus('The microphone is silent. In ⚙ pick another Microphone and tap Test.',true);return}
+    const f=boost(f0),buf=toPCM(downsample(f,ctx.sampleRate)),now=Date.now();
     if(cfg.speak&&cfg.duck&&ttsBusy()){if(live&&gate()&&now-lastSpeech>cfg.hang*1000)endStream(live);return} // don't let the mic hear our own English
     const sp=isSpeech(f);if(sp)lastSpeech=now;
     if(!gate()){if(!live)openStream();sendAudio(live,buf);return}
@@ -1374,19 +1454,19 @@ async function speakNatural(text,voice,o){
   o=o||{};const show=o.msg||wmsg;
   try{
     const k=audioKey(text,voice);let b=await audioGet(k);const cached=!!b;
-    if(!b){show('Loading voice…');b=await sonioxSpeech(prepSay(text),{language:cfg.lang,voice,speed:1});audioPut(k,b)}
+    if(!b){show('Loading voice…');b=await sonioxSpeech(prepSay(text),{language:o.lang||cfg.lang,voice,speed:1});audioPut(k,b)}
     show('');try{player.pause()}catch(e){}await playBlob(b,-1,{free:cached,rate:o.slow?.72:1});return true;
   }catch(e){show('Natural voice failed ('+e.message+'). '+(navigator.onLine===false?'No internet, so the phone voice was used.':'Check the voice name in ⚙ and your Soniox key.'),true);return false}
 }
 function speak(ml,o){
-  o=o||{};
-  if(cfg.wengine==='soniox'){speakNatural(ml,wvoiceOf(cfg.lang),o).then(ok=>{if(!ok)speakPhone(ml,true,o)});return}
+  o=o||{};o.lang=o.lang||scriptLang(ml)||cfg.lang;
+  if(cfg.wengine==='soniox'){speakNatural(ml,wvoiceOf(o.lang),o).then(ok=>{if(!ok)speakPhone(ml,true,o)});return}
   speakPhone(ml,false,o);
 }
 function speakPhone(ml,quiet,o){
   o=o||{};const show=o.msg||wmsg;
   if(!('speechSynthesis' in window)){show('This browser cannot speak text.',true);return}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));u.lang=LANGS[cfg.lang].bcp;if(mlVoice)u.voice=mlVoice;u.rate=o.slow?.55:.8;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(ml.replace(/…/g,''));const L=o.lang&&LANGS[o.lang]?o.lang:cfg.lang;u.lang=LANGS[L].bcp;if(mlVoice&&L===cfg.lang)u.voice=mlVoice;u.rate=o.slow?.55:.8;
     u.onerror=()=>show('Could not play. Your phone may need a '+LANGS[cfg.lang].name+' voice: Settings → Text-to-speech → Google → install '+LANGS[cfg.lang].name+'.',true);
     speechSynthesis.speak(u);
     if(!mlVoice&&!quiet)show('No '+LANGS[cfg.lang].name+' voice found yet. If you hear nothing, install one in your phone\'s Text-to-speech settings (Google → '+LANGS[cfg.lang].name+').');
@@ -1535,13 +1615,18 @@ async function startMic(){
   if(running)stop();
   Object.assign(RS,{on:true,orig:'',tr:'',po:'',pt:'',t0:0,billed:false,endT:null});
   micUI(true);rmsg('Listening… speak in English');$('rresult').innerHTML='';$('rq').value='';
-  try{RS.mic=await navigator.mediaDevices.getUserMedia({audio:micAudio()})}
+  try{RS.mic=await getMic()}
   catch(e){RS.on=false;micUI(false);rmsg('Microphone blocked. Allow mic access for this site.',true);return}
   if(!RS.on){micTeardown();return}
   RS.ctx=new (window.AudioContext||window.webkitAudioContext)();await RS.ctx.resume();
   RS.src=RS.ctx.createMediaStreamSource(RS.mic);RS.node=RS.ctx.createScriptProcessor(4096,1,1);
   const q=[];
-  RS.node.onaudioprocess=e=>{if(!RS.on)return;const b=toPCM(downsample(e.inputBuffer.getChannelData(0),RS.ctx.sampleRate));if(RS.ws&&RS.ws.readyState===1)RS.ws.send(b);else q.push(b)};
+  const dead=deadWatch();
+  RS.node.onaudioprocess=e=>{if(!RS.on)return;const f0=e.inputBuffer.getChannelData(0);
+    if(dead.feed(f0)){if(rawMic()){micFallback=true;(async()=>{try{const m=await getMic();if(!RS.on){m.getTracks().forEach(t=>t.stop());return}
+        try{RS.mic.getTracks().forEach(t=>t.stop());RS.src.disconnect()}catch(e){}RS.mic=m;RS.src=RS.ctx.createMediaStreamSource(m);RS.src.connect(RS.node);rmsg('The earbud mic was silent, so the phone mic is being used. Speak now.')}catch(e){}})()}
+      else rmsg('The microphone is silent. In ⚙ pick another Microphone and tap Test.',true);return}
+    const b=toPCM(downsample(boost(f0),RS.ctx.sampleRate));if(RS.ws&&RS.ws.readyState===1)RS.ws.send(b);else q.push(b)};
   const mute=RS.ctx.createGain();mute.gain.value=0;RS.src.connect(RS.node);RS.node.connect(mute);mute.connect(RS.ctx.destination);
   RS.timer=setTimeout(()=>stopMic(),30000); // one sentence at a time; never leave it running
   try{
